@@ -19,22 +19,24 @@ tools\python312\python.exe -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
 # 2. Ingest the corpus: parse (+OCR), chunk, embed on CPU. Only new or changed
-#    documents are parsed; ~24 min of parsing for the current 97 PDFs, then ~2 s. Needs
-#    models\bge-small-en-v1.5. Writes reports\full-ingestion.md on --report.
+#    documents are parsed, so a rebuild of an unchanged corpus takes ~2 s. Needs
+#    models\bge-small-en-v1.5. Writes reports\full-ingestion.md on --report. The live
+#    corpus (187 PDFs / 2,669 pages) and its measured build times are in RUNBOOK.md.
 .venv\Scripts\python.exe -m ingest.pipeline build
 .venv\Scripts\python.exe -m ingest.pipeline status --report
 
 # 3. Start the model: Ollama on 127.0.0.1:11434, qwen3.5:4b, 30-minute keep-alive
 .\scripts\launch-llm.ps1
 
-# 4. Start the chat UI, then open http://127.0.0.1:8000
+# 4. Start the chat UI; it prints the port it bound (8000, or 8300-8599 when Windows
+#    has reserved 8000, D-091) - open that address
 .\scripts\open-chat.ps1 -Start
 ```
 
 Everything runs offline and binds to localhost only. The launcher exports the
 offline flags for Ollama. `data/`, `index/` and `models/` are gitignored: the
-corpus and the embedder weights must already be on disk, and step 2 creates
-`index/` from them.
+corpus and the embedder weights must already be on disk, and `ingest.pipeline build`
+creates `index/` from them.
 
 ## Document map
 | File | Purpose |

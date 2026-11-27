@@ -290,8 +290,9 @@ thresholds. A fresh full eval is §7b in `EVAL.md`'s protocol (about 25-40 min).
 - **Two corpus PDFs contribute no text**: `2005_Choudhary_Trans_boundary_Floods…` (truncated)
   and `2006_Komori_Scars…` (0 pages). `data/raw/` is owner-only; replacing them is the
   owner's call.
-- **Latency is p50 14.4 s, p95 48.7 s** end to end on the latest graded run (4B model,
-  4 GB VRAM). A larger model does not fit profitably.
+- **Latency is p50 12.7 s, p95 44.3 s** end to end on the latest graded run (4B model,
+  4 GB VRAM); the step-17 run measured 14.4 s / 48.7 s. A larger model does not fit
+  profitably.
 - **Citation is a capped rule since step 18** (D-097, revising D-041): at least one cited
   page must be a gold page, every quotation must be verbatim on the page it names, and at
   most **two** cited pages may be outside the gold set (`extra_citations` reports how
@@ -312,7 +313,7 @@ thresholds. A fresh full eval is §7b in `EVAL.md`'s protocol (about 25-40 min).
 ## 10. Results, as of 2026-11-27
 
 The number to quote is the **last accepted baseline**, `2026-11-24-repro-a`, re-scored under
-the current contract (prompt `s6-6`, steps 18-19). The latest graded run is quoted beside it
+the current contract (prompt `s6-6`, steps 18-20). The latest graded run is quoted beside it
 because it is measured but **not yet accepted** (D-093/D-094/D-100 are open):
 
 | Metric | Value |
@@ -333,4 +334,4 @@ D-073). Both table passes are still in the code, off, behind `CHAT_TABLE_RETRIEV
 `CHAT_TABLE_CONTENT`. A cross-encoder rerank of the top 10 (2026-11-22, D-081) is also in
 the code and **off**: `CHAT_RERANK=1` turns it on, `CHAT_RERANK_DEPTH` sets how many pages
 it reads (default 10) and `CHAT_RERANK_ANCHOR` keeps BM25's own first pages in front. It
-needs `models/ms-marco-MiniLM-L-6-v2` and adds about 0.4 s per question on CPU. The rules **in** the table are the per-sentence quotation rule (D-071) and the list rules (D-093) carried by prompt `s6-6`, the `s6-6` list-shape check (D-094), the retry guard (D-072), and the step-18/19 scoring contract (the two-extra-page cap, D-097; one page-text reader, D-098). The full row-by-row history is `EVAL.md`; the latest graded run is `eval/runs/2026-11-25-step17-list-shape/`, and the ranked next steps are in `reports/next-experiments.md`.
+needs `models/ms-marco-MiniLM-L-6-v2` and adds about 0.4 s per question on CPU. The rules **in** the table are the per-sentence quotation rule (D-071) and the list rules (D-093) carried by prompt `s6-6`, the `s6-6` list-shape check (D-094), the retry guard (D-072), and the step-18/19/20 scoring contract (the two-extra-page cap, D-097; one page-text reader, D-098; one first-letter case flip, D-100). The full row-by-row history is `EVAL.md`; the latest graded run is `eval/runs/2026-11-27-step20-first-letter/`, and the ranked next steps are in `reports/next-experiments.md`.

@@ -164,8 +164,8 @@ verdict line in `APPROVALS.md` or `DECISIONS.md`:
    (`2023_Small_Area_Estimation_of_Nepal…pdf`, access violation 0xC0000005). It is isolated
    to one failed manifest row and a non-zero exit; it is not retried.
 9. **Unreadable pages are above the D-020 1–2% band.** On the original 97-document corpus it
-   was **19 of 851 pages (2.2%)**; the current 187-file corpus's ratio is not recorded, and
-   222 pages need OCR text to be readable at all.
+   was **19 of 851 pages (2.2%)**; the live manifest records **62 of 2,669 pages (2.3%) in 22
+   documents**, and 222 pages need OCR text to be readable at all.
 
 ## 5. What to do, in this order
 
@@ -194,7 +194,7 @@ verdict line in `APPROVALS.md` or `DECISIONS.md`:
    now recovered. Improvements now come from quote discipline and passage content, not from
    retrieval.
 2. **Latency is 12.7 s median, 44.3 s at p95** on the step-20 run (the step-17 run measured
-   14.4 s / 44.1 s). p95 is the number
+   14.4 s / 48.7 s). p95 is the number
    a reader feels; only two questions can take the extra shape retry, so the rest is the
    4B model and long table prompts.
 3. **Not-found accuracy is a trade, measured, not a free win.** The exact-line rule took
@@ -216,8 +216,9 @@ verdict line in `APPROVALS.md` or `DECISIONS.md`:
 8. **The context on the table route is nearly spent.** q047 measured 4,063 of 4,096 tokens
    before D-072's retry guard, and D-073 measured a 16,012-character table prompt that
    Ollama truncated. Any change that *adds* text to a table passage overflows.
-9. **The canary is frozen on 97 documents.** Wave 01 costs 1 question today; a future
-   corpus change should be judged on the same two baselines and the same gates.
+9. **The canary is frozen on 97 documents.** Wave 01 costs **0 questions** today on the
+   current scorer (pre-wave 41 vs `repro-a` 41); a future corpus change should be judged on
+   the same two baselines and the same gates.
 
 ---
 
@@ -229,14 +230,14 @@ git tag                                             # what you have attested
 .venv\Scripts\python.exe -m ingest.pipeline status --report
 .venv\Scripts\python.exe -m ingest.pipeline backup --out backups\2026-11-27
 .venv\Scripts\python.exe ingest\test_pipeline.py     # 28 cases: resume, duplicates, jobs, watchdog
-.venv\Scripts\python.exe generation\test_verify.py   # 29 cases: quotes, numbers, refusals, list shape
-.venv\Scripts\python.exe eval\test_scorer.py         # 36 checks: the citation contract
+.venv\Scripts\python.exe generation\test_verify.py   # 38 cases: quotes, numbers, refusals, list shape
+.venv\Scripts\python.exe eval\test_scorer.py         # 39 checks: the citation contract
 node scripts\ui-starters-check.mjs                   # every starter card and citation chip (Chrome)
-.venv\Scripts\python.exe eval\gate.py --milestone --current eval\runs\2026-11-25-step17-list-shape `
+.venv\Scripts\python.exe eval\gate.py --milestone --current eval\runs\2026-11-27-step20-first-letter `
   --baseline eval\runs\2026-11-24-repro-a --start eval\runs\2026-11-24-repro-a
 # dev gate against the accepted baseline needs the recorded D-090 reason for q027, e.g.
 #   --explain q027="<the D-090 q027 reason recorded in STATUS.md>"
-.venv\Scripts\python.exe eval\gate.py --current eval\runs\2026-11-25-step17-list-shape `
+.venv\Scripts\python.exe eval\gate.py --current eval\runs\2026-11-27-step20-first-letter `
   --baseline eval\runs\2026-11-24-repro-a --start eval\runs\2026-11-24-repro-a
 .venv\Scripts\python.exe scripts\offline-check.py    # exit 0 = external network refused
 curl.exe -s http://127.0.0.1:11434/api/tags          # is Ollama serving qwen3.5:4b
