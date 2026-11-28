@@ -38,10 +38,12 @@ policy in this file:
 | Policy | gold_quote coverage | mean passage chars | max question chars |
 |---|---|---|---|
 | current | 37/48 | 8,055 | 10,715 |
-| this step | **42/48** | **7,976** | **9,936** |
+| this step | **42/48** | **7,778** | **9,483** |
 
-Gained: q026, q027, q028, q030, q050; lost: none. Table-route character deltas are negative on 10
-of 12 questions (q047 -1,433, q046 -2,138) and positive only on q030 (+174). That matters because
+(Re-measured independently on 2026-11-28 - `reports/stage1-remeasure-2026-11-28.md`. With the `cover` flag the pipeline actually passes for the two list questions the same measurement reads 38/48 -> 43/48; the gain set is identical either way. The earlier 7,976 / 9,936 came from a prototype that appended the numeric window even when it overlapped the term window.)
+
+Gained: q026, q027, q028, q030, q050; lost: none. Table-route character deltas are negative on 12
+of 13 questions (q047 -1,886, q046 -2,138) and positive only on q030 (+174). That matters because
 D-073 measured the table prompt at the 4,096-token limit; this step must not add text.
 
 ## Tasks
