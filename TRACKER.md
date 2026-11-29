@@ -58,6 +58,15 @@ step 20  quote case        DONE       7/7  boxes, completion line 2026-11-27 (ty
                                      its first letter's case, **q052 verified, all 55
                                      answers byte-identical**, D-086 fully recovered
                                      (D-100). The `step-20-approved` tag is yours
+step 21  table window      BUILT      7/8  boxes - the table route now reads the page's
+                                     densest numeric window; stage 1 37/48 -> 42/48
+                                     gold_quote coverage and the passages shrink. The
+                                     full run is **45/55 against 44/55** but the dev gate
+                                     **fails rule 1 on q025 and q047** (three answers
+                                     echo the passage heading into their citation line
+                                     and parse as no citation), so it is **not
+                                     accepted** and ships off behind
+                                     `CHAT_TABLE_NUMBERS`. D-101 needs your verdict
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

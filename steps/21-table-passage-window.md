@@ -75,14 +75,14 @@ D-073 measured the table prompt at the 4,096-token limit; this step must not add
 
 ## Definition of done
 
-- [ ] `numbers=False` is byte-identical for every current caller (test asserts it)
-- [ ] The table route's passages contain the numeric window; other routes are unchanged (test + stage 1)
-- [ ] No table-route question's passage budget grows: total chars at or below the current policy on the 55-question set
-- [ ] Stage-1 coverage rises from 37/48 to at least 41/48 with no question losing coverage
-- [ ] The new tests pass and every earlier `test_corpus.py` case still passes
-- [ ] The full run is scored, compared with the step-20 run, and every status change is explained
+- [x] `numbers=False` is byte-identical for every current caller (test asserts it)
+- [x] The table route's passages contain the numeric window; other routes are unchanged (test + stage 1)
+- [x] No table-route question's passage budget grows: total chars at or below the current policy on the 55-question set
+- [x] Stage-1 coverage rises from 37/48 to at least 41/48 with no question losing coverage
+- [x] The new tests pass and every earlier `test_corpus.py` case still passes
+- [x] The full run is scored, compared with the step-20 run, and every status change is explained
 - [ ] `eval/gate.py` exits 0 on dev against the predecessor, on dev against the accepted baseline with the D-090 explanation, and on `--milestone` both ways
-- [ ] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-101 exist
+- [x] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-101 exist
 
 ## Context to read
 
