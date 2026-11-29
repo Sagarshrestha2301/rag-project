@@ -306,8 +306,11 @@ def answer(question: str, *, k: int | None = None, model: str = MODEL,
     # Step 16: a list question also places each passage on the page's rarest query term,
     # so an answer printed mid-page is in the text the model reads. Ranking and k do not
     # change, and every other route calls this exactly as before.
+    # Step 21: a table question also gets the page's densest numeric window, because a
+    # table row repeats few of the question's words and the term window walks past it.
     passages = search_pages(source, search_question, k=depth,
-                            cover=bool(routed.get("list")))
+                            cover=bool(routed.get("list")),
+                            numbers=routed["route"] == "table")
     marks["rerank"] = 0.0
     if rerank.enabled():
         reranked = time.perf_counter()

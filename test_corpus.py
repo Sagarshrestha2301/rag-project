@@ -165,6 +165,64 @@ def training_a_window_on_a_term_already_covered_is_a_no_op() -> None:
     assert before == after, "a covered term must not move the window"
 
 
+# A table page shaped like q026's: prose that carries the question's words at the top,
+# the answering rows at the bottom, repeating none of them (Step 21).
+TABLE_PAGE = (
+    "Table one lists the survey results by district. " * 20
+    + "Area under ginger was recorded for every district. " * 20
+    + "Plain prose that carries no query word and no figure. " * 30
+    + "Total area under ginger 3,615 3,618 3,647 hectares."
+)
+TABLE_TERMS = ["area", "under", "ginger"]
+
+
+def the_numbers_flag_is_off_by_default() -> None:
+    """Every caller that does not ask for the table placement must read the same text."""
+    plain = corpus.context_for(TABLE_PAGE, TABLE_TERMS)
+    assert plain == corpus.context_for(TABLE_PAGE, TABLE_TERMS, numbers=False)
+    # The default layout is still the 700-character opening plus the 1,200-char window.
+    assert plain.startswith(TABLE_PAGE[:corpus.HEAD_CHARS]), plain[:40]
+    start, window = corpus.best_window(TABLE_PAGE, TABLE_TERMS)
+    assert start > corpus.HEAD_CHARS, "fixture must place the term window below the head"
+    assert plain == TABLE_PAGE[:corpus.HEAD_CHARS] + "\n…\n" + window
+    assert plain != corpus.context_for(TABLE_PAGE, TABLE_TERMS, numbers=True)
+
+
+def a_table_page_carries_its_numeric_window() -> None:
+    """The rows the question is about are in the passage, and the passage is not wider."""
+    plain = corpus.context_for(TABLE_PAGE, TABLE_TERMS)
+    assert "3,615" not in plain, "fixture must reproduce the table blind spot"
+    numbers = corpus.context_for(TABLE_PAGE, TABLE_TERMS, numbers=True)
+    assert "3,615" in numbers, "the numeric window must reach the last table row"
+    assert len(numbers) <= corpus.HEAD_CHARS + corpus.WINDOW_CHARS + 3, len(numbers)
+    assert len(numbers) <= len(plain), (len(numbers), len(plain))
+    start, piece = corpus.numeric_window(TABLE_PAGE)
+    assert "3,647" in piece and start > corpus.NUMBERS_HEAD_CHARS, start
+
+
+def a_short_page_keeps_its_passage() -> None:
+    """A page that already fits is left exactly as the default layout renders it."""
+    short = "Table 1\nArea under ginger 3,615 hectares."
+    assert len(short) <= corpus.NUMERIC_MIN_CHARS
+    assert corpus.context_for(short, ["area"], numbers=True) == \
+        corpus.context_for(short, ["area"])
+
+
+def an_overlapping_numeric_window_is_not_repeated() -> None:
+    """When the digits sit inside the term window, the passage is head plus that window."""
+    page = "3,615 area 3,618 under 3,647 ginger " * 60 + "tail prose with no figure. " * 120
+    terms = ["area", "under", "ginger"]
+    numbers = corpus.context_for(page, terms, numbers=True)
+    assert len(numbers) <= corpus.NUMBERS_HEAD_CHARS + corpus.NUMBERS_WINDOW_CHARS + 3, \
+        len(numbers)
+    _, numeric = corpus.numeric_window(page)
+    assert numbers.count(numeric) <= 1, "the numeric window must not be appended twice"
+    # Determinism: the same page and terms always render the same passage.
+    assert numbers == corpus.context_for(page, terms, numbers=True)
+    # The earliest window wins a tie, so the placement has no hidden state.
+    assert corpus.numeric_window("12ab 34cd", width=4)[0] == 0
+
+
 def main() -> int:
     cases = [
         ("the root is the project folder", the_root_is_the_project_folder),
@@ -181,6 +239,11 @@ def main() -> int:
         ("the default placement is unchanged", the_default_placement_is_unchanged),
         ("a covered term does not move the window",
          training_a_window_on_a_term_already_covered_is_a_no_op),
+        ("the numbers flag is off by default", the_numbers_flag_is_off_by_default),
+        ("a table page carries its numeric window", a_table_page_carries_its_numeric_window),
+        ("a short page keeps its passage", a_short_page_keeps_its_passage),
+        ("an overlapping numeric window is not repeated",
+         an_overlapping_numeric_window_is_not_repeated),
     ]
     for name, fn in cases:
         check(name, fn)

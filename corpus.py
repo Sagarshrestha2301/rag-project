@@ -47,6 +47,14 @@ OCR_DPI = 200                # render resolution for OCR; 150 is pymupdf4llm's d
 MAX_PAGE_CHARS = 6000        # keep the cached index small; matches Step 1 practice
 HEAD_CHARS = 700             # page opening, so the model sees what the page is
 WINDOW_CHARS = 1200          # the passage where the question's terms actually appear
+# Step 21: a table page's answering rows often repeat none of the question's words, so
+# the term window never lands on them (q026-q028's rows sit at 89-97 % of their page).
+# The table route therefore pays for a numeric window with a shorter head - never with a
+# wider passage, because D-073 measured that prompt already at the 4,096-token limit.
+NUMBERS_HEAD_CHARS = 300     # page opening for a table page
+NUMBERS_WINDOW_CHARS = 900   # the query-term window for a table page
+NUMERIC_WINDOW_CHARS = 450   # the page's densest window of digits
+NUMERIC_MIN_CHARS = 1500     # a shorter page already fits; its passage is left alone
 
 
 def files(root: pathlib.Path = CORPUS) -> list[pathlib.Path]:
@@ -421,19 +429,67 @@ def best_window(text: str, terms: list[str], width: int = WINDOW_CHARS,
     return start, text[start:start + width]
 
 
+def numeric_window(text: str, width: int = NUMERIC_WINDOW_CHARS) -> tuple[int, str]:
+    """The contiguous `width`-character window with the most digits, earliest start on a tie.
+
+    Placing a table page's passage by digits rather than by the question's words is what
+    finds rows like q026's last line: a table row repeats few or none of the terms in the
+    question, so a term window walks past it (Step 21). Sliding sums keep it linear and
+    deterministic; no model is called.
+
+    Usage:
+        >>> start, piece = numeric_window("Table 1\n" + "no figures. " * 40 + "3,615 3,618")
+        >>> "3,618" in piece
+        True
+        >>> numeric_window("short") == (0, "short")
+        True
+    """
+    if len(text) <= width:
+        return 0, text
+    digits = [1 if char.isdigit() else 0 for char in text]
+    running = sum(digits[:width])
+    best_start, best_count = 0, running
+    for start in range(1, len(text) - width + 1):
+        running += digits[start + width - 1] - digits[start - 1]
+        if running > best_count:
+            best_start, best_count = start, running
+    return best_start, text[best_start:best_start + width]
+
+
 def context_for(text: str, terms: list[str],
-                cover: tuple[str, ...] | list[str] = ()) -> str:
+                cover: tuple[str, ...] | list[str] = (),
+                numbers: bool = False) -> str:
     """Page opening plus the passage most likely to answer the question.
 
     Truncating to the page head loses answers that sit mid-page (q001's 540 mm is ~2000
     characters into Marahatta p2), which makes a correct retrieval look like a miss to
     the model. `cover` is passed through to `best_window` and is empty for every caller
     that does not ask for it, so the default output is unchanged (Step 16).
+
+    `numbers=True` is the table route's placement (Step 21): a shorter head, the 900-char
+    term window, and the page's 450-char densest numeric window when the two do not
+    overlap. It never makes the passage longer than the default layout, and a page of
+    `NUMERIC_MIN_CHARS` characters or fewer keeps the default passage, because its rows
+    already fit.
+
+    Usage:
+        >>> len(context_for(TABLE_PAGE, corpora_terms, numbers=True)) <= 1903
+        True
     """
-    start, window = best_window(text, terms, cover=cover)
-    if start <= HEAD_CHARS:
-        return text[: max(HEAD_CHARS, start + WINDOW_CHARS)]
-    return text[:HEAD_CHARS] + "\n…\n" + window
+    if not numbers or len(text) <= NUMERIC_MIN_CHARS:
+        start, window = best_window(text, terms, cover=cover)
+        if start <= HEAD_CHARS:
+            return text[: max(HEAD_CHARS, start + WINDOW_CHARS)]
+        return text[:HEAD_CHARS] + "\n…\n" + window
+
+    term_start, term_window = best_window(text, terms, width=NUMBERS_WINDOW_CHARS,
+                                          cover=cover)
+    numeric_start, numeric_text = numeric_window(text)
+    head = text[:NUMBERS_HEAD_CHARS]
+    if (numeric_start < term_start + NUMBERS_WINDOW_CHARS
+            and term_start < numeric_start + NUMERIC_WINDOW_CHARS):
+        return head + "\n…\n" + term_window
+    return head + "\n…\n" + term_window + "\n…\n" + numeric_text
 
 
 def snippet(text: str, query: list[str], width: int = 220) -> str:
@@ -451,13 +507,18 @@ def snippet(text: str, query: list[str], width: int = 220) -> str:
     return ("…" if start else "") + piece + ("…" if start + width < len(text) else "")
 
 
-def search(index: dict, query: str, k: int = 4, cover: bool = False) -> list[dict]:
+def search(index: dict, query: str, k: int = 4, cover: bool = False,
+           numbers: bool = False) -> list[dict]:
     """Top-k pages for a question, best first, with prompt context and snippet.
 
     `cover=True` keeps the ranking and the k exactly as they are and only places each
     page's passage on the page's rarest query term, so an answer printed mid-page is in
     the passage the model reads. It is off by default and only the list route asks for it
     (Step 16), because moving every passage is a change that needs its own measurement.
+
+    `numbers=True` places a table page's passage on the page's densest numeric window as
+    well (see `context_for`). Ranking and `k` do not change; only the table route asks for
+    it (Step 21).
     """
     terms = tokens(query)
     if not terms:
@@ -478,7 +539,7 @@ def search(index: dict, query: str, k: int = 4, cover: bool = False) -> list[dic
             "label": page["label"],
             "ocr": page.get("source") == "ocr",
             "score": round(score, 3),
-            "context": context_for(page["text"], terms, cover=placed),
+            "context": context_for(page["text"], terms, cover=placed, numbers=numbers),
             "snippet": snippet(page["text"], terms),
         })
     return hits
