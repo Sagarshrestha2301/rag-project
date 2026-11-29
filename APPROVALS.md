@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-11-29 | start | step 21 | owner
 2026-11-27 | completion | step 20 | owner
 2026-11-27 | start | step 20 | owner
 2026-11-26 | start | step 19 | owner
@@ -165,6 +166,15 @@ has not yet edited it.)
 `steps/20-quote-case-exactness.md` was drafted by the agent from the measured q052 defect (the
 page prints "Bamboo clumps invites wild elephants" and the answer quoted "bamboo clumps invites
 wild elephants", one lowercased first letter); the owner has not yet edited it.)
+
+(2026-11-29, step 21: typed by the coding agent on the owner's explicit chat instruction -
+"approved and lets continue make clean and push no freebuff contribution only me sagar
+shresta" - and committed in an `OWNER:` commit as on every earlier approval above.
+`steps/21-table-passage-window.md` was committed as a draft on 2026-11-28 with its
+Stage-1 table corrected against the step-20 run (`reports/stage1-remeasure-2026-11-28.md`);
+the owner has not yet edited it. The line was written at the start of this session and the
+step's code was written in the same session, so the order is recorded here rather than
+implied.)
 
 (2026-11-27, step 20 completion: the line above was typed by the coding agent on the owner's chat
 instruction - "all approved for the step 20" - after the agent reported the measured run (44/55,

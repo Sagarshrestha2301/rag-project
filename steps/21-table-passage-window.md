@@ -4,12 +4,11 @@
 its end. For the table route only, each passage is built from a short head, the query-term window
 and the page's densest numeric window, inside the current character budget rather than above it.
 
-**Needs approval to start:** yes - **no start line exists yet.** The 2026-11-27 chat exchange
-("what is the next step", the agent naming passage evidence coverage as the recommendation, then
-"approved owner") is recorded above as the agent's account of that instruction, but
-`APPROVALS.md` carries **no step-21 row** as of 2026-11-28 - its last entry is step-20 completion -
-and no `OWNER:` commit mentions step 21. So this file is a **draft waiting on the owner's start
-line**: do not begin the tasks below until that line is written in `APPROVALS.md`.
+**Needs approval to start:** yes - **approved 2026-11-29.** The 2026-11-27 chat exchange that
+drafted this file left no start line, so 2026-11-28 recorded it as a draft. On 2026-11-29 the
+owner wrote "approved and lets continue" in chat and the line `2026-11-29 | start | step 21 |
+owner` was typed in `APPROVALS.md` and committed with an `OWNER:` message at the start of the
+session. The work below began after that line.
 
 ## Why
 
