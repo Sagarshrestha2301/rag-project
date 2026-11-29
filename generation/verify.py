@@ -8,6 +8,12 @@ case folding beyond a single first-letter flip (step 20, q052), no accepting a q
 by "...". If the model will not copy the
 page, the answer is retried and then reported as unverified.
 
+Step 22 adds one accepted **citation shape**, not a looser quote check: when the model copies
+the prompt's passage heading, the line reads `[2] Das 1970, page 2, file <name>.pdf, p. 2:
+"..."`. It is parsed only because it names the file with the literal `file ` keyword, and the
+same file, page and quote checks still run; the line is also stripped from the body, so a year
+in the file name is not read as a stated number.
+
 A second check covers the numbers in the prose. Every number a sentence states must
 appear on a page that same sentence cites, so "which is 54 mm [1]" fails when page 1
 says 540 mm and the quotation happens to be genuine. Measured on the 55 saved answers
@@ -63,6 +69,17 @@ _CITATION = re.compile(
     r"^\s*\[(\d+)\]\s*(?P<file>[^\n,]+?)\s*,\s*p\.?\s*(?P<page>\d+)\s*[:\-–—]\s*(?P<quote>.+?)\s*$",
     re.MULTILINE,
 )
+# Step 22: the model sometimes copies the prompt's passage heading instead of the citation
+# shape. `PASSAGE [2] - Das 1970, page 2, file <name>` becomes
+# `[2] Das 1970, page 2, file <name>.pdf, p. 2: "..."`. The label before `file` is free
+# text, so the line is accepted only when it carries the literal `file ` keyword; without it
+# no file name is claimed and the line is not a citation. A line the strict pattern accepts is
+# never read by this one.
+_HEADING_CITATION = re.compile(
+    r"^\s*\[(\d+)\]\s*[^\n]*?,\s*page\s+\d+\s*,\s*file\s+(?P<file>[^\n,]+?)"
+    r"\s*,\s*p\.?\s*(?P<page>\d+)\s*[:\-–—]\s*(?P<quote>.+?)\s*$",
+    re.MULTILINE,
+)
 _INLINE = re.compile(r"\[(\d+)\]")
 # A number a sentence states: not glued to a letter or a decimal point of a variable
 # (P0, m3, h-1), thousands separators allowed. "24-hour" is 24; "0.033" is one number.
@@ -95,9 +112,16 @@ def strip_wrapping(quote: str) -> str:
 
 
 def parse_citations(answer: str) -> list[dict]:
-    """Every citation line in the answer, in order, with its quote de-quoted."""
+    """Every citation line in the answer, in order, with its quote de-quoted.
+
+    A line is read by the strict pattern first; only a line it rejects is offered to the
+    passage-heading pattern (Step 22), so every earlier accepted form parses as before.
+    """
     found = []
-    for match in _CITATION.finditer(answer or ""):
+    for line in (answer or "").splitlines():
+        match = _CITATION.match(line) or _HEADING_CITATION.match(line)
+        if match is None:
+            continue
         found.append({
             "n": int(match.group(1)),
             "file": match.group("file").strip(),
@@ -108,9 +132,17 @@ def parse_citations(answer: str) -> list[dict]:
     return found
 
 
+def _without_citations(answer: str) -> str:
+    """The answer with every recognised citation line removed (strict or heading form)."""
+    return "\n".join(
+        line for line in (answer or "").splitlines()
+        if not (_CITATION.match(line) or _HEADING_CITATION.match(line))
+    )
+
+
 def inline_numbers(answer: str) -> list[int]:
     """Passage numbers mentioned in the answer body, citations excluded."""
-    body = _CITATION.sub("", answer or "")
+    body = _without_citations(answer)
     return [int(n) for n in _INLINE.findall(body)]
 
 
@@ -131,7 +163,7 @@ def prose_number_problems(answer: str, citations: list[dict], read_page) -> list
     The page read is the one the citation line names, not the passage's page, so a
     citation that already points at the wrong page is judged on what it actually claims.
     """
-    body = _CITATION.sub("", answer or "")
+    body = _without_citations(answer)
     by_number = {c["n"]: (c["file"], c["page"]) for c in citations}
     numbers_on: dict[tuple[str, int], set[str]] = {}
     problems: list[str] = []

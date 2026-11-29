@@ -122,6 +122,55 @@ def a_non_list_question_is_not_shape_checked() -> None:
     assert not run_list(answer_with())["ok"]
 
 
+# --------------------------------------------------- heading citation line (Step 22)
+# The prompt prints `PASSAGE [2] - Das 1970, page 2, file <name>`; the step-21 run shows the
+# model copying that heading into its citation line. The file name is read only from the
+# `file ` keyword, and the usual file, page and quote checks still apply.
+HEADING_ANSWER = (
+    "139 households in the Terai believe in taboos [1].\n\n"
+    "[1] Das 1970, page 2, file 1970_Test_Paper_W1.pdf, p. 2: "
+    '"The 24-hour rainfall depth of 540 mm at Tistung"'
+)
+
+
+def heading_line_verifies() -> None:
+    result = run(HEADING_ANSWER)
+    assert result["ok"], result["problems"]
+    assert [(c["n"], c["file"], c["page"]) for c in result["citations"]] == [
+        (1, "1970_Test_Paper_W1.pdf", 2)]
+    assert verify.inline_numbers(HEADING_ANSWER) == [1]
+
+
+def heading_line_on_the_wrong_page_fails() -> None:
+    answer = HEADING_ANSWER.replace("p. 2:", "p. 9:")
+    expect_fail("bad", answer, "cites page 9")
+
+
+def heading_line_without_the_file_keyword_does_not_parse() -> None:
+    """A label before `p. N` names no file, so the line is not a citation."""
+    answer = ('139 households [1].\n\n'
+              '[1] Das 1970, page 2, p. 2: "139 households were surveyed"')
+    expect_fail("bad", answer, "no citation line found")
+
+
+def heading_line_naming_another_file_fails() -> None:
+    answer = HEADING_ANSWER.replace("file 1970_Test_Paper_W1.pdf",
+                                    "file 1972_Third_Paper_W3.pdf")
+    expect_fail("bad", answer, "but passage [1] is 1970_Test_Paper_W1.pdf")
+
+
+def heading_line_year_is_not_a_prose_number() -> None:
+    """The file name carries 1970; a stripped citation line must not state it."""
+    citations = verify.parse_citations(HEADING_ANSWER)
+    assert not verify.prose_number_problems(HEADING_ANSWER, citations, fake_page)
+
+
+def strict_form_still_parses_the_same() -> None:
+    parsed = verify.parse_citations('[1] 1970_Test_Paper_W1.pdf, p. 2: "x"')[0]
+    assert (parsed["file"], parsed["page"], parsed["quote"]) == (
+        "1970_Test_Paper_W1.pdf", 2, "x")
+
+
 def check(name: str, fn) -> None:
     global TOTAL
     TOTAL += 1
@@ -387,6 +436,15 @@ def main() -> int:
             ("a sentence before the list fails", a_sentence_before_the_list_fails),
             ("a refusal is never a shape failure", a_refusal_is_never_a_shape_failure),
             ("a non-list question is not shape checked", a_non_list_question_is_not_shape_checked),
+        ]),
+        ("heading-shaped citation (Step 22)", [
+            ("the prompt's heading line verifies", heading_line_verifies),
+            ("a heading line on the wrong page still fails", heading_line_on_the_wrong_page_fails),
+            ("a label without the `file` keyword is not a citation",
+             heading_line_without_the_file_keyword_does_not_parse),
+            ("a heading line naming another file fails", heading_line_naming_another_file_fails),
+            ("the file name's year is not a stated number", heading_line_year_is_not_a_prose_number),
+            ("the strict form parses exactly as before", strict_form_still_parses_the_same),
         ]),
         ("real corpus page", [
             ("a quotation copied from a real PDF verifies", real_quote_verifies),
