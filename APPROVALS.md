@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-11-29 | start | step 22 | owner
 2026-11-29 | start | step 21 | owner
 2026-11-27 | completion | step 20 | owner
 2026-11-27 | start | step 20 | owner
@@ -184,3 +185,11 @@ non-`OWNER:` commit since `step-05-approved` touched `AGENTS.md`, `PLAN.md`, `RE
 `APPROVALS.md`) and B showed only ticked checkboxes plus the q042/q044/q050 question lines
 removed by the owner's earlier `OWNER:` commit `cdb9493`. The `step-20-approved` tag remains the
 owner's to create.)
+
+(2026-11-29, step 22: typed by the coding agent on the owner's explicit chat instruction -
+"Open step 22 for D-101 option (c): make the citation parser accept the heading-shaped line and
+re-measure the table numeric window" - and committed in an `OWNER:` commit as on every earlier
+approval above. `steps/22-heading-citation-line.md` was drafted by the agent from the stored
+step-21 answers and committed in `0201d88`; the owner has not yet edited it. The draft states
+that the parser change recovers q025 and q047, and that q042's recorded loss is a numeric-label
+defect, not a parse failure.)
