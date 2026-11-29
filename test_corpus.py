@@ -176,7 +176,7 @@ TABLE_PAGE = (
 TABLE_TERMS = ["area", "under", "ginger"]
 
 
-def the_numbers_flag_is_off_by_default() -> None:
+def the_table_layout_is_opt_in_per_call() -> None:
     """Every caller that does not ask for the table placement must read the same text."""
     plain = corpus.context_for(TABLE_PAGE, TABLE_TERMS)
     assert plain == corpus.context_for(TABLE_PAGE, TABLE_TERMS, numbers=False)
@@ -223,15 +223,15 @@ def an_overlapping_numeric_window_is_not_repeated() -> None:
     assert corpus.numeric_window("12ab 34cd", width=4)[0] == 0
 
 
-def the_numbers_layout_is_off_unless_asked() -> None:
-    """The measured step-21 layout ships behind a flag, so the live pipeline is unchanged."""
+def the_numbers_layout_is_on_unless_turned_off() -> None:
+    """Step 22 ships the measured layout as the default; the flag still turns it off."""
     was = os.environ.pop(corpus.NUMBERS_FLAG, None)
     try:
-        assert corpus.numbers_enabled() is False, "the table layout must be off by default"
-        os.environ[corpus.NUMBERS_FLAG] = "1"
-        assert corpus.numbers_enabled() is True
+        assert corpus.numbers_enabled() is True, "the table layout is the default since step 22"
         os.environ[corpus.NUMBERS_FLAG] = "0"
         assert corpus.numbers_enabled() is False
+        os.environ[corpus.NUMBERS_FLAG] = "1"
+        assert corpus.numbers_enabled() is True
     finally:
         os.environ.pop(corpus.NUMBERS_FLAG, None)
         if was is not None:
@@ -254,13 +254,13 @@ def main() -> int:
         ("the default placement is unchanged", the_default_placement_is_unchanged),
         ("a covered term does not move the window",
          training_a_window_on_a_term_already_covered_is_a_no_op),
-        ("the numbers flag is off by default", the_numbers_flag_is_off_by_default),
+        ("the table layout is opt-in per call", the_table_layout_is_opt_in_per_call),
         ("a table page carries its numeric window", a_table_page_carries_its_numeric_window),
         ("a short page keeps its passage", a_short_page_keeps_its_passage),
         ("an overlapping numeric window is not repeated",
          an_overlapping_numeric_window_is_not_repeated),
-        ("the numbers layout is off unless asked",
-         the_numbers_layout_is_off_unless_asked),
+        ("the numbers layout is on unless turned off",
+         the_numbers_layout_is_on_unless_turned_off),
     ]
     for name, fn in cases:
         check(name, fn)

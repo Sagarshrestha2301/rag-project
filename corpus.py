@@ -463,17 +463,17 @@ def numbers_enabled() -> bool:
 
     Step 21 measured a net +1 question (45/55 against 44/55) but the dev gate failed
     rule 1 on q025 and q047: the model copied the passage heading into its citation line
-    ("[2] Das 1970, page 2, file ..."), the citation could not be parsed, and two
-    previously verified answers became unverified. The layout therefore ships off until
-    the owner accepts that cost or a later step removes it (D-101). Read from the
-    environment on every call, like the table-retrieval flags, so a measurement can flip
-    it without a fresh interpreter.
+    ("[2] Das 1970, page 2, file ..."), which the strict citation pattern could not parse.
+    Step 22 taught the verifier that heading shape (stage 1 recovered q025 and q047 and no
+    other question in the step-21 run) and made this placement the default. The flag still
+    turns it off for a measurement. Read from the environment on every call, like the
+    table-retrieval flags, so a measurement can flip it without a fresh interpreter.
 
     Usage:
         >>> numbers_enabled()                       # default process
-        False
+        True
     """
-    return os.environ.get(NUMBERS_FLAG, "0").strip().lower() in ("1", "true", "yes")
+    return os.environ.get(NUMBERS_FLAG, "1").strip().lower() in ("1", "true", "yes")
 
 
 def context_for(text: str, terms: list[str],

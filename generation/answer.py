@@ -308,7 +308,8 @@ def answer(question: str, *, k: int | None = None, model: str = MODEL,
     # change, and every other route calls this exactly as before.
     # Step 21: a table question also gets the page's densest numeric window, because a
     # table row repeats few of the question's words and the term window walks past it.
-    # Behind `CHAT_TABLE_NUMBERS` until the owner accepts the measured cost (D-101).
+    # On by default since step 22, now that the heading-shaped citation line parses; the
+    # flag still turns it off for a measurement.
     passages = search_pages(source, search_question, k=depth,
                             cover=bool(routed.get("list")),
                             numbers=routed["route"] == "table" and numbers_enabled())
