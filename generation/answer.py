@@ -33,7 +33,7 @@ from collections.abc import Callable
 
 import httpx
 
-from corpus import build as build_pages, search as search_pages
+from corpus import build as build_pages, numbers_enabled, search as search_pages
 from generation import cache, condense, gate, prompt, router, think, verify
 from retrieval import rerank, tables as table_retrieval
 
@@ -308,9 +308,10 @@ def answer(question: str, *, k: int | None = None, model: str = MODEL,
     # change, and every other route calls this exactly as before.
     # Step 21: a table question also gets the page's densest numeric window, because a
     # table row repeats few of the question's words and the term window walks past it.
+    # Behind `CHAT_TABLE_NUMBERS` until the owner accepts the measured cost (D-101).
     passages = search_pages(source, search_question, k=depth,
                             cover=bool(routed.get("list")),
-                            numbers=routed["route"] == "table")
+                            numbers=routed["route"] == "table" and numbers_enabled())
     marks["rerank"] = 0.0
     if rerank.enabled():
         reranked = time.perf_counter()

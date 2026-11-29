@@ -223,6 +223,21 @@ def an_overlapping_numeric_window_is_not_repeated() -> None:
     assert corpus.numeric_window("12ab 34cd", width=4)[0] == 0
 
 
+def the_numbers_layout_is_off_unless_asked() -> None:
+    """The measured step-21 layout ships behind a flag, so the live pipeline is unchanged."""
+    was = os.environ.pop(corpus.NUMBERS_FLAG, None)
+    try:
+        assert corpus.numbers_enabled() is False, "the table layout must be off by default"
+        os.environ[corpus.NUMBERS_FLAG] = "1"
+        assert corpus.numbers_enabled() is True
+        os.environ[corpus.NUMBERS_FLAG] = "0"
+        assert corpus.numbers_enabled() is False
+    finally:
+        os.environ.pop(corpus.NUMBERS_FLAG, None)
+        if was is not None:
+            os.environ[corpus.NUMBERS_FLAG] = was
+
+
 def main() -> int:
     cases = [
         ("the root is the project folder", the_root_is_the_project_folder),
@@ -244,6 +259,8 @@ def main() -> int:
         ("a short page keeps its passage", a_short_page_keeps_its_passage),
         ("an overlapping numeric window is not repeated",
          an_overlapping_numeric_window_is_not_repeated),
+        ("the numbers layout is off unless asked",
+         the_numbers_layout_is_off_unless_asked),
     ]
     for name, fn in cases:
         check(name, fn)

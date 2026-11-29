@@ -30,6 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import pathlib
 import re
 
@@ -55,6 +56,7 @@ NUMBERS_HEAD_CHARS = 300     # page opening for a table page
 NUMBERS_WINDOW_CHARS = 900   # the query-term window for a table page
 NUMERIC_WINDOW_CHARS = 450   # the page's densest window of digits
 NUMERIC_MIN_CHARS = 1500     # a shorter page already fits; its passage is left alone
+NUMBERS_FLAG = "CHAT_TABLE_NUMBERS"
 
 
 def files(root: pathlib.Path = CORPUS) -> list[pathlib.Path]:
@@ -454,6 +456,24 @@ def numeric_window(text: str, width: int = NUMERIC_WINDOW_CHARS) -> tuple[int, s
         if running > best_count:
             best_start, best_count = start, running
     return best_start, text[best_start:best_start + width]
+
+
+def numbers_enabled() -> bool:
+    """Is the table route's numeric-window placement switched on for this process?
+
+    Step 21 measured a net +1 question (45/55 against 44/55) but the dev gate failed
+    rule 1 on q025 and q047: the model copied the passage heading into its citation line
+    ("[2] Das 1970, page 2, file ..."), the citation could not be parsed, and two
+    previously verified answers became unverified. The layout therefore ships off until
+    the owner accepts that cost or a later step removes it (D-101). Read from the
+    environment on every call, like the table-retrieval flags, so a measurement can flip
+    it without a fresh interpreter.
+
+    Usage:
+        >>> numbers_enabled()                       # default process
+        False
+    """
+    return os.environ.get(NUMBERS_FLAG, "0").strip().lower() in ("1", "true", "yes")
 
 
 def context_for(text: str, terms: list[str],
