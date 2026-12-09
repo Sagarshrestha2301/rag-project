@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-12-09 | start | step 24 | owner
 2026-12-09 | start | step 23 | owner
 2026-11-29 | start | step 22 | owner
 2026-11-29 | start | step 21 | owner
@@ -202,3 +203,10 @@ the step-22 baseline" - and committed in an `OWNER:` commit as on every earlier 
 step-22 pipeline state; the owner has not yet edited it. The step adds no machinery - the module,
 its 11 cases, its flag and `scripts/measure-table-retrieval.py` all exist - and is limited to
 measuring, plus at most one argument if the numeric-window seam is measured on the added pages.)
+
+(2026-12-09, step 24: typed by the coding agent on the owner's explicit chat instruction - "Open a
+step that scores table chunks over distinct terms and measures it with the same no-model screen" -
+and committed in an `OWNER:` commit as on every earlier approval above. `steps/24-table-distinct-terms.md`
+was drafted by the agent from D-105's measurement; the owner has not yet edited it. The step changes
+only how `retrieval.tables.merge()` calls `corpus.BM25` and measures the effect with the step-23
+screen; it claims no eval metric and no full run.)
