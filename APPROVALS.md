@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-12-09 | start | step 23 | owner
 2026-11-29 | start | step 22 | owner
 2026-11-29 | start | step 21 | owner
 2026-11-27 | completion | step 20 | owner
@@ -193,3 +194,11 @@ approval above. `steps/22-heading-citation-line.md` was drafted by the agent fro
 step-21 answers and committed in `0201d88`; the owner has not yet edited it. The draft states
 that the parser change recovers q025 and q047, and that q042's recorded loss is a numeric-label
 defect, not a parse failure.)
+
+(2026-12-09, step 23: typed by the coding agent on the owner's explicit chat instruction -
+"Re-measure the existing table-chunk retrieval behind CHAT_TABLE_RETRIEVAL and compare it with
+the step-22 baseline" - and committed in an `OWNER:` commit as on every earlier approval above.
+`steps/23-table-chunk-retrieval.md` was drafted by the agent from D-070's measurement and the
+step-22 pipeline state; the owner has not yet edited it. The step adds no machinery - the module,
+its 11 cases, its flag and `scripts/measure-table-retrieval.py` all exist - and is limited to
+measuring, plus at most one argument if the numeric-window seam is measured on the added pages.)
