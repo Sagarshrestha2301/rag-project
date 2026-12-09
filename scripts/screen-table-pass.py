@@ -11,9 +11,14 @@ Stage 1b measures the seam that this pass predates: `merge()` renders each added
 `numbers=True` since step 21/22. Both renderings are reported for each added page so the
 step can say whether the pass is judged by its idea or by its call site.
 
+Both paths are resolved against the directory the script is run from, so a relative
+`--questions` or `--out` works from anywhere; a report written outside `reports/` is
+allowed but warned about, because `reports/` is the only place the reviews look.
+
 Usage:
     python scripts/screen-table-pass.py
     python scripts/screen-table-pass.py --out reports/table-chunk-stage1-2026-12-09.md
+    python scripts/screen-table-pass.py --questions eval/questions.jsonl --out /tmp/screen.md
 
 Example:
     $ python scripts/screen-table-pass.py
@@ -80,7 +85,11 @@ def main() -> int:
     parser.add_argument("--out", default=str(REPORT))
     args = parser.parse_args()
 
-    questions = score.load_jsonl(pathlib.Path(args.questions))
+    questions_path = pathlib.Path(args.questions).resolve()
+    if not questions_path.is_file():
+        parser.error(f"--questions is not a file: {questions_path}")
+
+    questions = score.load_jsonl(questions_path)
     index = corpus.build()
     numbers_on = corpus.numbers_enabled()
 
@@ -204,6 +213,10 @@ def main() -> int:
     # Resolve against the invocation directory, not just `ROOT`: `--out` is usually
     # relative (e.g. `reports/x.md`) and `relative_to(ROOT)` needs an absolute path.
     out = pathlib.Path(args.out).resolve()
+    reports = ROOT / "reports"
+    if not out.is_relative_to(reports):
+        label = reports.relative_to(ROOT).as_posix()
+        print(f"warning: --out {out.as_posix()} is outside {label}/", file=sys.stderr)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(f"table route: {len(rows)} questions")
