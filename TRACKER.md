@@ -87,10 +87,23 @@ step 23  table chunks     REJECTED  7/7  boxes - the existing `CHAT_TABLE_RETRIE
                                      **not-found (a) 5/6 -> 4/6 and the dev gate
                                      exits 1** (rule 4 outright). Flag stays off and no
                                      completion line is due (D-104)
+step 24  distinct terms    BUILT      7/7  boxes - `retrieval.tables.merge()` scores each
+                                     distinct query term once (D-105's call-site defect);
+                                     `corpus.BM25`, the prompt and the index untouched.
+                                     Screen with no model: 4 of the 13 table questions
+                                     change their added pages (q028, q030, q042, q046),
+                                     totals unchanged - 26 added, 26 displaced, gold page
+                                     kept 11/12, quote 12/13 -> 11/13, and the
+                                     distractor `A 2003 p94` is **still added to 7 of
+                                     13 and still first** (it matches 8 of q026's 17
+                                     distinct terms), so the merge rule is the
+                                     surviving cause. `retrieval/test_tables.py` 12/12.
+                                     No eval row and no full run - no model was called
+                                     (D-106). Verdict and `step-24-approved` are yours
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines
-in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–23 have none yet. Only you
+in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–24 have none yet. Only you
 create tags. The measured best run is **step 22's 48/55** (`eval/runs/2026-11-29-step22-heading-citation/`),
 which passes all three gate comparisons.
 

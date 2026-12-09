@@ -138,6 +138,35 @@ def a_page_without_text_is_skipped() -> None:
     assert merged == HITS, merged
 
 
+def a_repeated_question_word_cannot_promote_a_chunk() -> None:
+    """D-105: repeating a word in the question must not change which page the pass adds.
+
+    `corpus.BM25.score` counts a term once per occurrence, so before Step 24 the question
+    "how how how how how how many households" scored `repeater.pdf` (which prints "how"
+    twelve times and nothing else) above `broader.pdf` (which matches three distinct
+    terms): 12.568 against 9.168 in this fixture. With the pass scoring each distinct term
+    once, the same two chunks score 2.095 and 3.053, so both questions add the same page -
+    the one that matches more of the question's *vocabulary*.
+    """
+    rows = [chunk("repeater.pdf", 1, "how " * 12 + "table"),
+            chunk("broader.pdf", 1, "how households survey bamboo")]
+    rows += [chunk(f"filler{i}.pdf", 1, "rainfall depth station record mm")
+             for i in range(4)]
+    path = write_chunks(rows)
+    index = {"pages": [page(row["file"], row["page_start"], row["text"]) for row in rows]}
+    hits = [{"doc": "other.pdf", "page": 1, "label": "Other", "score": 99.0,
+             "ocr": False, "context": "x", "snippet": "x"}]
+    with with_flag("1"):
+        once = tables.merge(index, "how many households", hits, k=2, path=path)
+        repeated = tables.merge(index, "how how how how how how many households", hits,
+                                k=2, path=path)
+    added_once = next(hit for hit in once if hit.get("via") == "table")
+    added_repeated = next(hit for hit in repeated if hit.get("via") == "table")
+    assert added_once["doc"] == "broader.pdf", added_once
+    assert (added_repeated["doc"], added_repeated["page"]) == \
+           (added_once["doc"], added_once["page"]), (added_once, added_repeated)
+
+
 def a_missing_chunk_file_changes_nothing() -> None:
     with with_flag("1"):
         merged = tables.merge(INDEX, QUESTION, HITS, k=5,
@@ -196,6 +225,8 @@ def main() -> int:
         ("a page already in the list is not duplicated", an_existing_page_is_not_duplicated),
         ("the merged list stays at k", the_list_stays_at_k),
         ("a page with no indexed text is skipped", a_page_without_text_is_skipped),
+        ("a repeated question word cannot promote a chunk",
+         a_repeated_question_word_cannot_promote_a_chunk),
         ("a missing chunk file changes nothing", a_missing_chunk_file_changes_nothing),
         ("the content flag off leaves the passages alone", content_flag_off_is_a_no_op),
         ("a page with a table gains its rows", a_page_gains_its_rows),

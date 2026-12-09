@@ -13,7 +13,9 @@ is unchanged, so the only thing that moves is which pages the model reads.
 
 It is behind a flag (`CHAT_TABLE_RETRIEVAL=1`) until a measured run says keep it
 (Step 9, D-069). With the flag off, `merge()` returns its input untouched, so the
-baseline is exactly the pipeline the eval already accepted.
+baseline is exactly the pipeline the eval already accepted. Step 24 scores each **distinct**
+query term once (D-105): the token list `corpus.tokens()` returns counts a repeated word as
+extra evidence, which is how a 340-token questionnaire page was added to seven questions.
 
 Usage:
     from corpus import build, search
@@ -155,7 +157,12 @@ def merge(index: dict, query: str, hits: list[dict], *, k: int, slots: int = SLO
     already in `hits` is never added twice, and a page with no indexed text is skipped
     (there is nothing to quote from it).
     """
-    terms = tokens(query)
+    # D-105: a question is a sentence and `corpus.BM25.score` counts a term once per
+    # occurrence, so "how many ... how many" used to count `how` twice and reward whichever
+    # page repeats it - measured on the tobacco questionnaire, added to seven of the 13
+    # table questions on the strength of `how` appearing 12 times (Step 24). Each distinct
+    # term is scored once; order is kept so nothing else about the pass moves.
+    terms = list(dict.fromkeys(tokens(query)))
     if not terms or slots <= 0 or not hits:
         return hits
     if not os.environ.get(FLAG, "").strip().lower() in ("1", "true", "yes", "on"):

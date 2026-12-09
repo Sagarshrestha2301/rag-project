@@ -46,14 +46,14 @@ unless `merge()` supplies a different page.
 
 ## Definition of done
 
-- [ ] `merge()` scores each distinct query term once, documented at the call site
-- [ ] A test pins it: repeated question words cannot outrank a match on distinct words
-- [ ] `retrieval/test_tables.py` passes, with the new case
-- [ ] The screen is run before and after, and both numbers are recorded with the command
-- [ ] The report lists every page whose addition changed, and whether the gold page and the
+- [x] `merge()` scores each distinct query term once, documented at the call site
+- [x] A test pins it: repeated question words cannot outrank a match on distinct words
+- [x] `retrieval/test_tables.py` passes, with the new case
+- [x] The screen is run before and after, and both numbers are recorded with the command
+- [x] The report lists every page whose addition changed, and whether the gold page and the
       `gold_quote` survive where they did before
-- [ ] `STATUS.md` and `TRACKER.md` are updated and PROPOSED D-106 records the measured effect
-- [ ] No `EVAL.md` row is claimed, and no full run is claimed as evidence
+- [x] `STATUS.md` and `TRACKER.md` are updated and PROPOSED D-106 records the measured effect
+- [x] No `EVAL.md` row is claimed, and no full run is claimed as evidence
 
 ## What this step does NOT decide
 
