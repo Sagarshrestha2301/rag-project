@@ -71,19 +71,19 @@ made.
 
 ## Definition of done
 
-- [ ] Every strict citation form parses exactly as before (test asserts file, page and quote)
-- [ ] The heading line parses only when it carries `, file <name>, p. <n>: "quote"`; a label
+- [x] Every strict citation form parses exactly as before (test asserts file, page and quote)
+- [x] The heading line parses only when it carries `, file <name>, p. <n>: "quote"`; a label
       without the `file` keyword is not a citation (test)
-- [ ] A heading line naming the wrong file or page still fails (test)
-- [ ] A recognised heading line is not counted as answer prose, so the file name's `1970` is not a
+- [x] A heading line naming the wrong file or page still fails (test)
+- [x] A recognised heading line is not counted as answer prose, so the file name's `1970` is not a
       stated number (test)
-- [ ] Stage 1, no model: re-scoring every stored run flips **q025 and q047 only**, in the step-21
+- [x] Stage 1, no model: re-scoring every stored run flips **q025 and q047 only**, in the step-21
       run, and changes no other question in any run
-- [ ] With the numeric window on, the full run keeps the four step-21 gains (q026, q027, q028,
+- [x] With the numeric window on, the full run keeps the four step-21 gains (q026, q027, q028,
       q046) and q025/q047 verify
-- [ ] The dev gate exits 0 against both baselines (with the D-090 q027 explanation against
+- [x] The dev gate exits 0 against both baselines (with the D-090 q027 explanation against
       `repro-a`) and `--milestone` exits 0 both ways; not-found (a) does not drop
-- [ ] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-103 exist, and q042 is recorded as
+- [x] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-103 exist, and q042 is recorded as
       the separate numeric defect it is
 
 ## Context to read
