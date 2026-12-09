@@ -201,7 +201,9 @@ def main() -> int:
                          f"{'yes' if seam['quote_in_windowed'] else 'no'} |")
 
     text = "\n".join(lines) + "\n"
-    out = pathlib.Path(args.out)
+    # Resolve against the invocation directory, not just `ROOT`: `--out` is usually
+    # relative (e.g. `reports/x.md`) and `relative_to(ROOT)` needs an absolute path.
+    out = pathlib.Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(f"table route: {len(rows)} questions")
@@ -211,7 +213,8 @@ def main() -> int:
           f"{sum(1 for row in rows if row['quote_after'])} of {len(rows)}")
     print(f"added pages whose gold quote needs the numeric window: {len(seam_differs)} "
           f"of {len(seam_rows)}")
-    print(f"wrote {out.relative_to(ROOT).as_posix()}")
+    shown = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
+    print(f"wrote {shown.as_posix()}")
     return 0
 
 
