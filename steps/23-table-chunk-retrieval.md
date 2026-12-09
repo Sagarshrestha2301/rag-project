@@ -58,16 +58,16 @@ q027, q028, q046) have moved since. A result from the old pipeline cannot decide
 
 ## Definition of done
 
-- [ ] Stage 1 lists, for every table-route question, the pages the pass adds and displaces, and
+- [x] Stage 1 lists, for every table-route question, the pages the pass adds and displaces, and
       whether a gold page is still present - with no model call
-- [ ] Stage 1b measures the numeric-window seam on the added pages and reports both renderings
-- [ ] The full run is 55/55 rows with cache off and the flag on, and the step-22 baseline is a
+- [x] Stage 1b measures the numeric-window seam on the added pages and reports both renderings
+- [x] The full run is 55/55 rows with cache off and the flag on, and the step-22 baseline is a
       55/55 run (not the 13-row folder that was found in the tree)
-- [ ] Every question whose status moved is listed by id, and each is explained
-- [ ] The gates exit codes are recorded; a rule-1 entry is explained in writing or the pass is
+- [x] Every question whose status moved is listed by id, and each is explained
+- [x] The gates exit codes are recorded; a rule-1 entry is explained in writing or the pass is
       rejected
-- [ ] `retrieval/test_tables.py` passes, plus any case added in task 5
-- [ ] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-104 exist; D-070 is quoted as the
+- [x] `retrieval/test_tables.py` passes, plus any case added in task 5
+- [x] `EVAL.md` row, `STATUS.md`, `TRACKER.md` and PROPOSED D-104 exist; D-070 is quoted as the
       earlier measurement it supersedes or confirms
 
 ## Context to read

@@ -68,11 +68,31 @@ step 21  table window      REJECTED  7/8  boxes - your "a" on 2026-11-29 chose (
                                      passage heading into their citation line and parse
                                      as no citation), so it was not accepted
                                      (D-101, D-102). No completion line or tag is due
+step 22  heading line     BUILT      8/8  boxes - the citation handler reads the line the
+                                     model copies from a passage heading, so the table
+                                     route's numeric window ships on (prompt `s6-8`).
+                                     Full run **48/55 (dev 41/45, held-out 7/10)** vs
+                                     step 21's 45/55; q025/q047 recovered, q042 still
+                                     a numeric-label defect. Dev gate exit 0 against
+                                     step 21 (zero explanations) and against `repro-a`,
+                                     milestone exit 0 both ways (D-103). Verdict and
+                                     `step-22-approved` tag are yours
+step 23  table chunks     REJECTED  7/7  boxes - the existing `CHAT_TABLE_RETRIEVAL` pass
+                                     re-measured on the step-22 pipeline. Stage 1, no
+                                     model: 26 pages added, 26 displaced, no gold page
+                                     gained, q046's gold page lost, 0 of 26 added
+                                     pages needed the numeric window. Full run
+                                     **47/55 (dev 40/45)** vs 48/55, with q046
+                                     PASS -> fail and q053 PASS -> fail, so
+                                     **not-found (a) 5/6 -> 4/6 and the dev gate
+                                     exits 1** (rule 4 outright). Flag stays off and no
+                                     completion line is due (D-104)
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines
-in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–19 have none yet. Only you
-create tags.
+in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–23 have none yet. Only you
+create tags. The measured best run is **step 22's 48/55** (`eval/runs/2026-11-29-step22-heading-citation/`),
+which passes all three gate comparisons.
 
 ## 2. What actually works today
 
