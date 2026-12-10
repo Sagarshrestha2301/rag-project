@@ -78,3 +78,68 @@ Notes on the two exceptions and the questionnaire:
 Headroom **2 of 26**, not zero: do **not** stop. Task 3 (the `merge()` predicate), task 4
 (the two tests) and task 5 (the screen after) still apply. The flag stays off and no model
 will be called, so no `EVAL.md` row and no full run is due.
+
+## Task 3: the predicate, measured 2026-12-10
+
+`retrieval.tables.merge()` now builds `docs = {hit["doc"] for hit in hits}` before the
+ranking loop and skips any table chunk whose `file` is not in it:
+
+```python
+chunk = chunks[position]
+if chunk["file"] not in docs:
+    continue          # Step 25 / D-105 option 2: re-read a chosen document, never add one
+key = (chunk["file"], int(chunk["page_start"]))
+if key in present:
+    continue
+```
+
+Everything else is untouched: distinct query terms (Step 24), the `SLOTS` budget, the
+page-level `present` check, the `by_page`/empty-text skips and the flag. The reason is in
+the function docstring, and the module docstring says the pass never introduces a document.
+
+**The live pipeline is unchanged:** the flag check still runs before any chunk is read, so
+`merge()` with `CHAT_TABLE_RETRIEVAL` off returns its input untouched, and the shipped
+pipeline remains step 22's.
+
+## Task 4: the tests, measured 2026-12-10
+
+`retrieval/test_tables.py` is **14/14** (was 12/12). Two cases were added:
+
+- `a_chunk_from_an_unretrieved_document_is_never_added` - the highest-scoring table chunk
+  (the page the questionnaire case adds) is refused when its document is not in `hits`;
+  the result is the input list, unchanged.
+- `a_second_page_of_a_retrieved_document_is_added` - a chunk on page 6 of the Das paper is
+  added when the route's hits are a different page of the same paper.
+
+Three existing cases were re-fixtured so they still test what they claim under the new
+predicate, not the predicate by accident: `a matching table chunk adds its page` and `a page
+with no indexed text is skipped` now take a hits list from the chunk's own document, and the
+distinct-terms case gives its two candidate documents a later page each in `hits` so the
+scoring rule - not the scope - is what decides between them. `the list stays at k` and
+`the hit is copied, not mutated` were already compatible and are unchanged.
+
+```
+python retrieval/test_tables.py
+  PASS  flag off leaves the hits alone
+  PASS  a matching table chunk adds its page
+  PASS  a page already in the list is not duplicated
+  PASS  the merged list stays at k
+  PASS  a page with no indexed text is skipped
+  PASS  a chunk from an unretrieved document is never added
+  PASS  a second page of a retrieved document is added
+  PASS  a repeated question word cannot promote a chunk
+  PASS  a missing chunk file changes nothing
+  PASS  the content flag off leaves the passages alone
+  PASS  a page with a table gains its rows
+  PASS  a page without a table is unchanged
+  PASS  the rows are capped
+  PASS  the hit is copied, not mutated
+
+all 14 cases pass
+```
+
+## Not done yet
+
+Task 5's screen after the change has **not** been run, so this report claims no post-change
+added/displaced counts, no gold-page or `gold_quote` comparison and no same-document
+displacement column. Task 6 (PROPOSED D-107) is not written. The flag stays off.

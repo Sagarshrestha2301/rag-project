@@ -58,11 +58,11 @@ corpus and `retrieval/tables.py` should be deleted rather than shipped off.
 
 ## Definition of done
 
-- [ ] The headroom is measured per question and reported: of the 26 added pages, how many belong
+- [x] The headroom is measured per question and reported: of the 26 added pages, how many belong
       to a document the route already retrieved
-- [ ] Either `merge()` refuses chunks from unretrieved documents, documented at the predicate, or
+- [x] Either `merge()` refuses chunks from unretrieved documents, documented at the predicate, or
       the step records that the headroom was zero and no change was made
-- [ ] `retrieval/test_tables.py` passes with a case for an unretrieved-document chunk and one for a
+- [x] `retrieval/test_tables.py` passes with a case for an unretrieved-document chunk and one for a
       second page of a retrieved document
 - [ ] The screen is run after the change with the command in the report, and the numbers are
       compared against the step-23 and step-24 screens question by question

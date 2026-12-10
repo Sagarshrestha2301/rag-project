@@ -100,13 +100,15 @@ step 24  distinct terms    BUILT      7/7  boxes - `retrieval.tables.merge()` sc
                                      surviving cause. `retrieval/test_tables.py` 12/12.
                                      No eval row and no full run - no model was called
                                      (D-106). Verdict and `step-24-approved` are yours
-step 25  table scope     IN PROGRESS task 1 done, 0/7 boxes - headroom measured 2026-12-10: of
-                                     the 26 pages the step-24 pass adds, **2** come from a
+step 25  table scope     IN PROGRESS 3/7 boxes - headroom measured 2026-12-10: of the 26
+                                     pages the step-24 pass adds, **2** come from a
                                      document the route already retrieved (`Das 1970 p3`
                                      on q026/q027), **24** are new documents, **7** are
-                                     the `A 2003 p94` questionnaire. Not zero, so the
-                                     step continues to the `merge()` predicate and its
-                                     tests; no model, no full run, flag still off
+                                     the `A 2003 p94` questionnaire. `merge()` now
+                                     refuses chunks from unretrieved documents (flag
+                                     still off, live pipeline step 22's) and
+                                     `retrieval/test_tables.py` is **14/14**. Open:
+                                     the post-change screen and PROPOSED D-107
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

@@ -2,7 +2,9 @@
 
 Cases: the flag off is a no-op, a table hit adds its page, a page already in the list is
 not duplicated, the list stays at `k`, a page with no indexed text is skipped, and a
-missing chunk file leaves the hits alone.
+missing chunk file leaves the hits alone. Step 25 adds the document scope: a chunk from a
+document the route never retrieved is never added, and a second page of a document it did
+retrieve is added.
 
 Usage:
     .venv\\Scripts\\python.exe retrieval\\test_tables.py
@@ -72,6 +74,11 @@ QUESTION = "In Table 2, how many Midhills households do not believe in the super
 HITS = [{"doc": "1970_Marahatta.pdf", "page": 2, "label": "Marahatta", "score": 12.0,
          "ocr": False, "context": "rainfall", "snippet": "rainfall"}]
 
+# The same question, but the route has retrieved the Das paper (another of its pages):
+# the only shape in which Step 25 lets the pass add a page of that paper.
+DAS_HITS = [{"doc": "1970_Das_Beliefs.pdf", "page": 2, "label": "Das", "score": 19.0,
+             "ocr": False, "context": "bamboo taboos", "snippet": "bamboo taboos"}]
+
 
 def with_flag(value: str | None, name: str = tables.FLAG):
     """Set one flag for a case, restoring the environment afterwards."""
@@ -102,7 +109,7 @@ def flag_off_is_a_no_op() -> None:
 def table_page_is_added() -> None:
     path = write_chunks([chunk("1970_Das_Beliefs.pdf", 6, TABLE_TEXT)])
     with with_flag("1"):
-        merged = tables.merge(INDEX, QUESTION, HITS, k=5, path=path)
+        merged = tables.merge(INDEX, QUESTION, DAS_HITS, k=5, path=path)
     assert len(merged) == 2, len(merged)
     added = merged[-1]
     assert (added["doc"], added["page"]) == ("1970_Das_Beliefs.pdf", 6), added
@@ -134,8 +141,26 @@ def a_page_without_text_is_skipped() -> None:
     index = {"pages": [page("1970_Das_Beliefs.pdf", 6, "")]}
     path = write_chunks([chunk("1970_Das_Beliefs.pdf", 6, TABLE_TEXT)])
     with with_flag("1"):
-        merged = tables.merge(index, QUESTION, HITS, k=5, path=path)
+        merged = tables.merge(index, QUESTION, DAS_HITS, k=5, path=path)
+    assert merged == DAS_HITS, merged
+
+
+def a_chunk_from_an_unretrieved_document_is_never_added() -> None:
+    """Step 25: the highest-scoring chunk still cannot introduce a new document."""
+    path = write_chunks([chunk("1970_Das_Beliefs.pdf", 6, TABLE_TEXT)])
+    with with_flag("1"):
+        merged = tables.merge(INDEX, QUESTION, HITS, k=5, path=path)
     assert merged == HITS, merged
+
+
+def a_second_page_of_a_retrieved_document_is_added() -> None:
+    """Step 25: re-reading the route's own document is the shape the pass keeps."""
+    path = write_chunks([chunk("1970_Das_Beliefs.pdf", 6, TABLE_TEXT)])
+    with with_flag("1"):
+        merged = tables.merge(INDEX, QUESTION, DAS_HITS, k=5, path=path)
+    added = [hit for hit in merged if hit.get("via") == "table"]
+    assert [(hit["doc"], hit["page"]) for hit in added] == \
+           [("1970_Das_Beliefs.pdf", 6)], added
 
 
 def a_repeated_question_word_cannot_promote_a_chunk() -> None:
@@ -154,7 +179,11 @@ def a_repeated_question_word_cannot_promote_a_chunk() -> None:
              for i in range(4)]
     path = write_chunks(rows)
     index = {"pages": [page(row["file"], row["page_start"], row["text"]) for row in rows]}
-    hits = [{"doc": "other.pdf", "page": 1, "label": "Other", "score": 99.0,
+    # Both candidate documents are in the route's hits (a later page of each), so the
+    # Step 25 scope admits them and the scoring rule is what this case measures.
+    hits = [{"doc": "repeater.pdf", "page": 9, "label": "Repeater", "score": 99.0,
+             "ocr": False, "context": "x", "snippet": "x"},
+            {"doc": "broader.pdf", "page": 9, "label": "Broader", "score": 98.0,
              "ocr": False, "context": "x", "snippet": "x"}]
     with with_flag("1"):
         once = tables.merge(index, "how many households", hits, k=2, path=path)
@@ -225,6 +254,10 @@ def main() -> int:
         ("a page already in the list is not duplicated", an_existing_page_is_not_duplicated),
         ("the merged list stays at k", the_list_stays_at_k),
         ("a page with no indexed text is skipped", a_page_without_text_is_skipped),
+        ("a chunk from an unretrieved document is never added",
+         a_chunk_from_an_unretrieved_document_is_never_added),
+        ("a second page of a retrieved document is added",
+         a_second_page_of_a_retrieved_document_is_added),
         ("a repeated question word cannot promote a chunk",
          a_repeated_question_word_cannot_promote_a_chunk),
         ("a missing chunk file changes nothing", a_missing_chunk_file_changes_nothing),

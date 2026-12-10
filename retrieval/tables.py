@@ -11,6 +11,9 @@ uses, maps the hits back to the page each chunk came from, and merges up to `SLO
 them into the route's passages **without changing the total** — the route's prompt budget
 is unchanged, so the only thing that moves is which pages the model reads.
 
+A chunk may only add a page of a document the route itself retrieved (Step 25, D-105
+option 2); `merge()` never introduces a new document.
+
 It is behind a flag (`CHAT_TABLE_RETRIEVAL=1`) until a measured run says keep it
 (Step 9, D-069). With the flag off, `merge()` returns its input untouched, so the
 baseline is exactly the pipeline the eval already accepted. Step 24 scores each **distinct**
@@ -156,6 +159,12 @@ def merge(index: dict, query: str, hits: list[dict], *, k: int, slots: int = SLO
     route's `k` is a prompt-budget decision (6 passages on a 4096-token context). A page
     already in `hits` is never added twice, and a page with no indexed text is skipped
     (there is nothing to quote from it).
+
+    A chunk may only add a page of a **document the route already retrieved** (Step 25,
+    D-105 option 2): `merge()` ranks chunks but adds pages, so without this predicate a
+    chunk ranked 6th of 1,129 can put a page of an unrelated - often distractor - document
+    in front of the model. Re-reading another page of a document the route chose is the
+    intended shape; introducing a document is not.
     """
     # D-105: a question is a sentence and `corpus.BM25.score` counts a term once per
     # occurrence, so "how many ... how many" used to count `how` twice and reward whichever
@@ -173,6 +182,7 @@ def merge(index: dict, query: str, hits: list[dict], *, k: int, slots: int = SLO
         return hits
 
     present = {(hit["doc"], hit["page"]) for hit in hits}
+    docs = {hit["doc"] for hit in hits}
     by_page = {(page["doc"], page["page"]): page for page in index["pages"]}
     added: list[dict] = []
     for score, position in sorted(((reader.score(terms, i), i) for i in range(len(chunks))),
@@ -180,6 +190,8 @@ def merge(index: dict, query: str, hits: list[dict], *, k: int, slots: int = SLO
         if score <= 0:
             break
         chunk = chunks[position]
+        if chunk["file"] not in docs:
+            continue
         key = (chunk["file"], int(chunk["page_start"]))
         if key in present:
             continue
