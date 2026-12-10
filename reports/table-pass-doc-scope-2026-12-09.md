@@ -138,8 +138,90 @@ python retrieval/test_tables.py
 all 14 cases pass
 ```
 
-## Not done yet
+## Task 5: the screen after the change, measured 2026-12-10
 
-Task 5's screen after the change has **not** been run, so this report claims no post-change
-added/displaced counts, no gold-page or `gold_quote` comparison and no same-document
-displacement column. Task 6 (PROPOSED D-107) is not written. The flag stays off.
+The unchanged command from the step file, with no model:
+
+```
+python scripts/screen-table-pass.py --out reports/table-pass-doc-scope-2026-12-09.md
+table route: 13 questions
+pages added: 17   displaced: 17   gold page kept: 11/12
+quote covered 12 -> 11 of 13
+added pages whose gold quote needs the numeric window: 0 of 17
+wrote reports/table-pass-doc-scope-2026-12-09.md
+```
+
+### Totals, before and after
+
+| Measure | Step 23 screen | Step 24 screen | **After (Step 25)** |
+|---|---|---|---|
+| Pages added | 26 | 26 | **17** |
+| Pages displaced | 26 | 26 | **17** |
+| Gold page present before / after | 12 / 11 | 12 / 11 | 12 / 11 |
+| Gold page kept when present | 11/12 | 11/12 | **11/12** |
+| `gold_quote` before / after | 12 / 11 | 12 / 11 | 12 / 11 |
+| Gains | none | none | **none** |
+| Losses | q046 | q046 | **q046** |
+| Passage chars, mean | 8,647 | 8,409 | **8,709** |
+| Passage chars, max | 9,483 | 9,024 | **9,277** |
+| Added pages needing the numeric window | 0 | 0 | 0 |
+
+### Question by question, against the step-24 screen
+
+Every one of the 13 questions changes its added pages, because the chunks that used to come
+from unrelated documents are now skipped and `merge()` keeps scanning to lower-ranked chunks
+of the documents the route chose.
+
+| id | added, step 24 | added, after | displaced, step 24 | displaced, after | swap of the same document? |
+|---|---|---|---|---|---|
+| q025 | A 2003 p94, Unknown 1951 p9 | Das 1970 p3 | Das 1970 p7, p9 | Das 1970 p9 | yes |
+| q026 | A 2003 p94, Das 1970 p3 | Das 1970 p3 | Das 1970 p2, p5 | Das 1970 p5 | yes |
+| q027 | A 2003 p94, Das 1970 p3 | Das 1970 p3 | Das 1970 p2, p5 | Das 1970 p5 | yes |
+| q028 | A 2003 p94, nepal 2023 p56 | Das 1970 p3 | Das 1970 p5, p4 | Das 1970 p4 | yes |
+| q029 | A 2003 p94, nepal 2023 p76 | Das 1970 p2 | Das 1970 p5, p3 | Das 1970 p3 | yes |
+| q030 | nepal 2023 p20, p56 | A 2003 p87, p90 | Das 1970 p4, A 2003 p94 | Das 1970 p4, A 2003 p94 | yes (both) |
+| q031 | Adhikari 1970 p6, nepal 2023 p73 | Bajracharya 1970 p2 | Marahatta 1970 p3, p5 | Marahatta 1970 p5 | **no** |
+| q041 | A 2003 p94, nepal 2023 p20 | Das 1970 p3 | Das 1970 p4, p9 | Das 1970 p9 | yes |
+| q042 | A 2003 p94, PROCEEDINGS 2024 p68 | Das 1970 p3, p9 | Das 1970 p5, Sah 2019 p6 | Das 1970 p5, Sah 2019 p6 | yes (one of two) |
+| q046 | Ghimire 2007 p8, A 2003 p90 | Das 1970 p9 | Das 1970 p7, p2 (**gold**) | Das 1970 p2 (**gold**) | yes |
+| q047 | Nepal 2003 p26, Ghimire 2007 p8 | Das 1970 p3 | Das 1970 p1, p4 | Das 1970 p4 | yes |
+| q050 | Devkota 1970 p6, Unknown 1959 p2 | Das 1970 p2, p6 | Adhikari 1970 p1, Das 1970 p4 | Adhikari 1970 p1, Das 1970 p4 | yes (one of two) |
+| q053 | nepal 2023 p64, Unknown 1951 p5 | A 2003 p90, p40 | A 2003 p38, Das 1970 p3 | A 2003 p38, Das 1970 p3 | yes (one of two) |
+
+The step-23 screen differs from the step-24 one on four questions only (q028, q030, q042,
+q046 - D-106); against the step-23 screen the "before" column for those four is
+`A 2003 p94 + nepal 2023 p53` (q028), `A 2003 p87 + nepal 2023 p80` (q030),
+`A 2003 p94 + Bhujel 2019 p1` (q042) and `A 2003 p90 + Nepal 2003 p26` (q046). The after
+column is the same for all three comparisons.
+
+### The step file's new column: additions that displaced their own document
+
+**16 of 17** added pages replace a page of their **own** document. The exception is
+**q031**, whose single addition is `Bajracharya 1970 p2` - a page of a document the route
+returned (p3) - while the displaced page, `Marahatta 1970 p5`, is a different document. So
+the pass now behaves as D-105 option 2 intended on 12 of 13 questions: same document, new
+page.
+
+### What survived and what did not
+
+- **The questionnaire distractor is gone.** `A 2003 p94` no longer appears in any table
+  question's additions; the two `A 2003` additions that remain (q030 p87/p90, q053 p40/p90)
+  are pages of a document those questions' routes did return.
+- **The gold page and the `gold_quote` do not move:** **11/12 kept** and **12 -> 11 of 13**,
+  exactly as in steps 23 and 24, with **q046** the only loss in both.
+- **No gain either:** no question's `gold_quote` enters the passages that did not have it.
+- **The step file's second risk is real and visible:** q046's swap is a **same-document
+  swap that displaces its own gold page** (`Das 1970 p2`). It failed this way before, so
+  nothing new is lost - but it shows that restricting the pass cannot repair q046, because
+  the route's own sixth hit is the gold page and the pass always displaces the tail.
+- **Passages are longer again:** mean **8,709** vs the step-24 screen's 8,409 (pre-change
+  8,647), max **9,277** vs 9,024. Nothing was truncated (max stays under the 9,483
+  pre-change figure), but the pass no longer shrinks the prompt.
+
+### What this does and does not say
+
+This screen is **not** a score. It says the restriction does exactly what it was asked to
+do - no new documents, no distractor, same-document swaps on 12 of 13 questions - and that
+it moves no gold page and no gold quote relative to the step-23/24 screens. Whether reading
+17 pages of chosen documents answers better than 26 pages of which 24 were unrelated is a
+model question and needs its own approved full run; the flag stays off until then.

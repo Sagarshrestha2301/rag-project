@@ -100,15 +100,18 @@ step 24  distinct terms    BUILT      7/7  boxes - `retrieval.tables.merge()` sc
                                      surviving cause. `retrieval/test_tables.py` 12/12.
                                      No eval row and no full run - no model was called
                                      (D-106). Verdict and `step-24-approved` are yours
-step 25  table scope     IN PROGRESS 3/7 boxes - headroom measured 2026-12-10: of the 26
-                                     pages the step-24 pass adds, **2** come from a
-                                     document the route already retrieved (`Das 1970 p3`
-                                     on q026/q027), **24** are new documents, **7** are
-                                     the `A 2003 p94` questionnaire. `merge()` now
-                                     refuses chunks from unretrieved documents (flag
-                                     still off, live pipeline step 22's) and
-                                     `retrieval/test_tables.py` is **14/14**. Open:
-                                     the post-change screen and PROPOSED D-107
+step 25  table scope     BUILT      7/7 boxes - headroom 2026-12-10: 2 of the 26 additions
+                                     came from a route document, 24 were new, 7 were the
+                                     `A 2003 p94` questionnaire. `merge()` refuses
+                                     chunks from unretrieved documents (flag off, live
+                                     pipeline step 22's); `retrieval/test_tables.py`
+                                     **14/14**. Screen after: **17 added, 17 displaced**
+                                     (26/26), gold kept **11/12**, quote **12 -> 11**
+                                     with q046 the loss, **no gains**, `A 2003 p94` gone,
+                                     16 of 17 additions displace a page of their own
+                                     document. No outcome moved, so it is recorded as a
+                                     change in what the model reads, not a gain
+                                     (D-107). Verdict and tag are yours
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

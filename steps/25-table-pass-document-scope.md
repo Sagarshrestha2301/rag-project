@@ -64,12 +64,12 @@ corpus and `retrieval/tables.py` should be deleted rather than shipped off.
       the step records that the headroom was zero and no change was made
 - [x] `retrieval/test_tables.py` passes with a case for an unretrieved-document chunk and one for a
       second page of a retrieved document
-- [ ] The screen is run after the change with the command in the report, and the numbers are
+- [x] The screen is run after the change with the command in the report, and the numbers are
       compared against the step-23 and step-24 screens question by question
-- [ ] The report states whether the gold page and the `gold_quote` survive where they did before,
+- [x] The report states whether the gold page and the `gold_quote` survive where they did before,
       and how many additions displaced a page of their own document
-- [ ] `STATUS.md` and `TRACKER.md` are updated and PROPOSED D-107 records the measured effect
-- [ ] No full run is claimed and no `EVAL.md` row is claimed; the flag is still off
+- [x] `STATUS.md` and `TRACKER.md` are updated and PROPOSED D-107 records the measured effect
+- [x] No full run is claimed and no `EVAL.md` row is claimed; the flag is still off
 
 ## What this step does NOT decide
 
