@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-12-10 | start | step 25 | owner
 2026-12-09 | start | step 24 | owner
 2026-12-09 | start | step 23 | owner
 2026-11-29 | start | step 22 | owner
@@ -210,3 +211,10 @@ and committed in an `OWNER:` commit as on every earlier approval above. `steps/2
 was drafted by the agent from D-105's measurement; the owner has not yet edited it. The step changes
 only how `retrieval.tables.merge()` calls `corpus.BM25` and measures the effect with the step-23
 screen; it claims no eval metric and no full run.)
+
+(2026-12-10, step 25: typed by the coding agent on the owner's explicit chat instruction -
+"Add the step-25 start line to APPROVALS.md in an OWNER: commit and then run Step 25 task 1
+(the headroom measurement)" - and committed in an `OWNER:` commit as on every earlier approval
+above. `steps/25-table-pass-document-scope.md` was drafted by the agent (commit `57083d2`) from
+D-105's two candidate causes; the owner has not yet edited it. The step measures D-105 option 2
+with the no-model screen only and claims no eval metric and no full run.)
