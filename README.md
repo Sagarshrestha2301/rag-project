@@ -94,7 +94,7 @@ Ingestion, the half that turns documents into something searchable:
 
 ```mermaid
 flowchart LR
-  CORP["data/corpus<br/>186 PDFs, 2,669 pages"] --> PARSE["parse<br/>PyMuPDF"]
+  CORP["data/corpus<br/>186 indexed documents<br/>2,669 pages"] --> PARSE["parse<br/>PyMuPDF"]
   PARSE --> OCR["OCR fallback<br/>Tesseract"]
   OCR --> ASM["pages.json<br/>+ manifest.sqlite"]
   ASM --> CHUNK["chunking<br/>text, one chunk per table"]
