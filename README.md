@@ -198,6 +198,7 @@ creates `index/` from them.
 | `AGENTS.md` | Rules every coding agent must follow |
 | `APPROVALS.md` | Owner-only record of step approvals (agents read, never edit) |
 | `EVAL.md` | Evaluation set, metrics, regression gate, results |
+| `docs/index.html` | The GitHub Pages landing page (static HTML, no scripts, no external assets); set Pages to `main` / `/docs` and it is the site root |
 | `docs/deploying.md` | Why there is nothing to deploy, and the four places the backend and the model could actually run |
 | `docs/manual.html` | Stand-alone manual for readers who will not open the repo; `reports/build_manual.py` regenerates it, and `scripts/manual-to-pdf.ps1` prints `docs/manual.pdf` for emailing |
 | `steps/NN-name.md` | One file per step: tasks, definition of done, verification |

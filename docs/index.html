@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline RAG with verified citations — work sample</title>
+<meta name="description" content="Question answering over 186 reports and papers, fully offline, where every quotation is machine-checked against the page it cites.">
+<style>
+:root{--ink:#16202b;--muted:#5d6b7a;--line:#dbe3ea;--bg:#ffffff;--soft:#f5f8fa;
+      --accent:#1f5fa8;--warn:#8a4b12;--ok:#1f6b45}
+@media (prefers-color-scheme: dark){
+  :root{--ink:#e8eef4;--muted:#9fb0c0;--line:#2a3744;--bg:#111820;--soft:#17202a;
+        --accent:#7db3ee;--warn:#e0a76a;--ok:#7fd1a4}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+     font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+.page{max-width:1000px;margin:0 auto;padding:0 24px 96px}
+a{color:var(--accent)}
+
+/* header */
+.hero{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+.hero__kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hero__title{font-size:38px;line-height:1.15;margin:12px 0 14px;letter-spacing:-.02em}
+.hero__subtitle{font-size:18px;color:var(--muted);margin:0;max-width:64ch}
+.hero__meta{margin-top:18px;font-size:13px;color:var(--muted)}
+.hero__meta b{color:var(--ink);font-weight:600}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.nav__link{font-size:13px;text-decoration:none;border:1px solid var(--line);
+           border-radius:999px;padding:6px 13px;background:var(--soft)}
+.nav__link:hover{border-color:var(--accent)}
+.nav__link--primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+/* sections */
+.section{padding:38px 0 10px;border-bottom:1px solid var(--line)}
+.section:last-of-type{border-bottom:0}
+.section__title{font-size:24px;margin:0 0 8px;letter-spacing:-.01em}
+.section__lead{color:var(--muted);margin:0 0 20px;max-width:70ch}
+h3{font-size:16px;margin:26px 0 8px}
+p{margin:0 0 12px} ul{margin:0 0 14px 22px} li{margin:5px 0}
+li::marker{color:var(--accent)}
+code{font:13.5px ui-monospace,Consolas,monospace;background:var(--soft);
+     border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;
+    overflow:auto;font:13.5px/1.55 ui-monospace,Consolas,monospace}
+pre code{background:none;border:0;padding:0}
+
+/* figures */
+.figure{margin:22px 0 8px}
+.figure__img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+.figure__caption{font-size:13px;color:var(--muted);margin-top:8px}
+.figure-pair{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+
+/* tables */
+.table-wrap{overflow:auto;margin:10px 0 18px;border:1px solid var(--line);border-radius:8px}
+.table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+.table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+          color:var(--muted);background:var(--soft);padding:9px 12px;border-bottom:1px solid var(--line)}
+.table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.table tr.total td{font-weight:600;background:var(--soft)}
+
+/* stat cards */
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:6px 0 20px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--soft)}
+.card__stat{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.card__label{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+/* pipeline stages: the same numbered-list pattern as docs/manual.html */
+.lane{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+      margin:22px 0 0}
+.stage{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:12px 0;
+       border-top:1px solid var(--line)}
+.stage__num{font:600 13px/1 ui-monospace,Consolas,monospace;color:var(--accent);
+            border:1px solid var(--line);border-radius:999px;width:28px;height:28px;
+            display:flex;align-items:center;justify-content:center;background:var(--soft)}
+.stage__title{font-weight:600;margin:0 0 3px;font-size:15px}
+.stage__body{margin:0;font-size:14.5px;color:var(--ink)}
+.stage__body code{font-size:12.5px}
+
+/* callout */
+.callout{border-left:3px solid var(--accent);background:var(--soft);padding:12px 16px;
+         border-radius:0 8px 8px 0;margin:16px 0}
+.callout--warn{border-left-color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;
+     padding:2px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.footer{padding:30px 0 0;font-size:13px;color:var(--muted)}
+@media print{
+  :root{--ink:#111;--muted:#555;--line:#b9c2cb;--bg:#fff;--soft:#f4f6f8;
+        --accent:#1a4f8a;--warn:#7a3f0e;--ok:#1a5c3b}
+  .nav{display:none}
+  .section,.figure,.table-wrap,.card{page-break-inside:avoid}
+  .table-wrap{overflow:visible}
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="hero" id="top">
+    <div class="hero__kicker">Work sample &middot; offline RAG</div>
+    <h1 class="hero__title">Answers with evidence, not vibes.</h1>
+    <p class="hero__subtitle">
+      Question answering over 186 scanned and digital government reports and papers (2,669 pages),
+      run fully offline, where <b>every quotation is machine-checked character for character
+      against the page it cites</b> — and an unanswerable question says so instead of guessing.
+    </p>
+    <div class="hero__meta">
+      Python 3.12 &middot; FastAPI &middot; BM25 &middot; Ollama <code>qwen3.5:4b</code> &middot;
+      CPU embeddings &middot; one Windows laptop, RTX 3050 4&nbsp;GB, no internet at runtime
+    </div>
+    <nav class="nav">
+      <a class="nav__link nav__link--primary" href="https://github.com/Sagarshrestha2301/rag-project">Repository</a>
+      <a class="nav__link" href="https://github.com/Sagarshrestha2301/rag-project/blob/main/ARCHITECTURE.md">Architecture</a>
+      <a class="nav__link" href="https://github.com/Sagarshrestha2301/rag-project/blob/main/EVAL.md">Evaluation</a>
+      <a class="nav__link" href="https://github.com/Sagarshrestha2301/rag-project/blob/main/DECISIONS.md">Decisions</a>
+      <a class="nav__link" href="https://github.com/Sagarshrestha2301/rag-project/blob/main/docs/deploying.md">Why nothing is deployed</a>
+    </nav>
+  </header>
+
+  <section class="section">
+    <figure class="figure">
+      <img class="figure__img" src="img/ui-answer.png"
+           alt="The chat UI answering a rainfall question with a verified answer, a citation chip and the cited page."
+           width="1200" height="750">
+      <figcaption class="figure__caption">
+        A real screenshot of the running app, captured by <code>scripts/capture-screenshots.mjs</code>
+        (headless Chrome). The answer says 540&nbsp;mm, carries <span class="tag">verified</span> and one
+        quote; clicking <b>[1]</b> opens that PDF page in the app.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">What it does</h2>
+    <p class="section__lead">Four properties, each one enforced by code rather than convention.</p>
+    <ul>
+      <li><b>It proves its quotations.</b> A model-written answer counts as <span class="tag">verified</span>
+        only when the quoted sentence appears verbatim on the page it names. Otherwise the pipeline re-asks
+        once with the failure as feedback, then reports <span class="tag">unverified</span> rather than
+        pretending.</li>
+      <li><b>It is honest about absence.</b> The corpus has real OCR holes, so an unanswerable question
+        returns "not found in the indexed documents" plus the count of pages that stayed unreadable after
+        OCR — 62 pages in 22 documents.</li>
+      <li><b>Retrieval you can inspect.</b> An evidence rail lists the passages that were retrieved, and a
+        debug tab shows the route, timings and token counts behind each answer.</li>
+      <li><b>Scale-aware ingestion.</b> A resumable pipeline with a SQLite manifest, per-document crash
+        isolation, duplicate detection, backups and incremental batch adds, built for waves of thousands
+        of documents.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">Measured results</h2>
+    <p class="section__lead">
+      55 questions (45 dev, 10 held-out) scored by code against gold pages, gold quotes and gold numbers.
+      The accepted configuration is the step-22 run in <code>eval/runs/2026-11-29-step22-heading-citation/</code>,
+      <code>qwen3.5:4b</code>, temperature 0, seed 0, <code>num_ctx</code> 4096.
+    </p>
+
+    <div class="cards">
+      <div class="card"><div class="card__stat">48/55</div><div class="card__label">answers passed</div></div>
+      <div class="card"><div class="card__stat">0.839</div><div class="card__label">retrieval MRR</div></div>
+      <div class="card"><div class="card__stat">44/48</div><div class="card__label">citation correctness</div></div>
+      <div class="card"><div class="card__stat">15.1&nbsp;s</div><div class="card__label">p50 end-to-end</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Metric</th><th>Result</th><th>What it means</th></tr>
+        </thead>
+        <tbody>
+          <tr class="total"><td>Answers passed</td><td class="num">48/55</td>
+            <td>dev 41/45, held-out 7/10</td></tr>
+          <tr><td>Retrieval recall@5</td><td class="num">45/48</td>
+            <td>the gold page was among the five passages shown</td></tr>
+          <tr><td>Retrieval MRR</td><td class="num">0.839</td><td>how high the gold page ranked</td></tr>
+          <tr><td>Citation correctness</td><td class="num">44/48</td>
+            <td>citation number and quoted text both check out</td></tr>
+          <tr><td>Numeric exact match</td><td class="num">41/43</td>
+            <td>the number in the answer equals the number on the page</td></tr>
+          <tr><td>Not-found accuracy (a)</td><td class="num">5/6</td>
+            <td>unanswerable questions correctly refused</td></tr>
+          <tr><td>Not-found accuracy (b)</td><td class="num">47/48</td>
+            <td>answerable questions not refused</td></tr>
+          <tr><td>End-to-end latency</td><td class="num">15.1&nbsp;s</td>
+            <td>p50 on the 4&nbsp;GB-VRAM laptop</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p><b>What is unusual here is not the score, it is that changes are allowed to fail.</b>
+      A change is measured, and if the regression gate refuses it, it ships off — and the losing numbers
+      stay in the record. A cross-encoder rerank was built, measured and left off because it failed the
+      gate in both configurations (D-081). The table-chunk retrieval pass gained no gold page while losing
+      one, so it does not ship at all (D-104). Defending the gate cost a fix to the citation parser
+      rather than deleting a winning change (step 22, D-103).</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">The part worth seeing: the citation opens</h2>
+    <p class="section__lead">
+      A citation that cannot be read is a claim. Clicking one renders the cited page with pdf.js inside the
+      app — no new tab, no plugin — and highlights the exact quoted sentence.
+    </p>
+    <div class="figure-pair">
+      <figure class="figure">
+        <img class="figure__img" src="img/ui-citation.png"
+             alt="The citation viewer showing page 2 of a paper with the quoted sentence highlighted."
+             width="1200" height="750">
+        <figcaption class="figure__caption">
+          Page 2 of the cited paper, the quoted sentence highlighted, 12 highlights on the page.
+        </figcaption>
+      </figure>
+      <figure class="figure">
+        <img class="figure__img" src="img/ui-not-found.png"
+             alt="A not-found answer, with the count of unreadable OCR pages shown as a warning."
+             width="1200" height="750">
+        <figcaption class="figure__caption">
+          A question the corpus cannot answer: <span class="tag">not found</span>, plus the OCR coverage
+          warning it earns.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">How it fits together</h2>
+    <p class="section__lead">
+      One FastAPI process serves both the API and the static frontend. There is no build step and nothing
+      to deploy: the frontend is plain files the backend streams answers to, which is what keeps the app
+      runnable with the network unplugged.
+    </p>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Layer</th><th>Where it lives</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend</td><td><code>ui/static/</code></td>
+            <td>Vanilla HTML/CSS/JS, no bundler, no framework. Chat UI, five answer states, citation
+              chips, evidence rail, debug tab, theme switch, conversation export, pdf.js viewer.</td></tr>
+          <tr><td>Backend</td><td><code>ui/server.py</code> + <code>generation/</code></td>
+            <td>FastAPI on <code>127.0.0.1</code> only. NDJSON token stream, intent router, follow-up
+              condensation, answer cache, not-found gate, verifier with one retry.</td></tr>
+          <tr><td>Retrieval</td><td><code>retrieval/</code> + <code>corpus.py</code></td>
+            <td>Page-level BM25, one owner of page text, page words and page paths.</td></tr>
+          <tr><td>Ingestion</td><td><code>ingest/</code> + <code>chunk/</code></td>
+            <td>PDF parse, OCR fallback, table extraction, resumable manifest, chunking, CPU embeddings.</td></tr>
+          <tr><td>Evaluation</td><td><code>eval/</code></td>
+            <td>55 questions, the scorer, the regression gate, every recorded run.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lane">Answer path</div>
+
+    <div class="stage">
+      <div class="stage__num">1</div>
+      <div><p class="stage__title">Router</p>
+        <p class="stage__body">Decides the route — <code>normal</code>, <code>table</code>,
+          <code>summary</code>, <code>follow-up</code> or <code>greeting</code> — and with it how many
+          passages to ask for.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">2</div>
+      <div><p class="stage__title">Condense</p>
+        <p class="stage__body">Only for a follow-up: rewrite the question so a pronoun has a subject
+          before anything is searched.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">3</div>
+      <div><p class="stage__title">Cache</p>
+        <p class="stage__body">A hit requires the question, index signature, model digest, prompt
+          version and the cited pages' text to all still match: measured 0.4&ndash;0.6&nbsp;s for a hit
+          against 19.1&nbsp;s to generate.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">4</div>
+      <div><p class="stage__title">BM25 retrieval</p>
+        <p class="stage__body">Page-level search over 2,669 indexed pages, five passages for a normal
+          question and six for the table and summary routes.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">5</div>
+      <div><p class="stage__title">Not-found gate</p>
+        <p class="stage__body">Before the model is called: if the best passage scores below the floor,
+          the answer is a refusal and no generation happens at all.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">6</div>
+      <div><p class="stage__title">Prompt and local model</p>
+        <p class="stage__body">Passages are numbered <code>[1]&hellip;[n]</code> with the citation rules,
+          then <code>qwen3.5:4b</code> answers at temperature 0 in a 4096-token context.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">7</div>
+      <div><p class="stage__title">Verifier</p>
+        <p class="stage__body">Every <code>[n]</code> must be a passage that was shown; every quotation
+          must exist character for character on the page it cites. One retry with the failure as
+          feedback, then the answer is reported <span class="tag">unverified</span>.</p></div>
+    </div>
+
+    <div class="lane">Ingestion path</div>
+
+    <div class="stage">
+      <div class="stage__num">1</div>
+      <div><p class="stage__title">Scan</p>
+        <p class="stage__body">SHA-256, size and page count of every corpus PDF, with duplicates
+          flagged by hash or by 80% repeated page text.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">2</div>
+      <div><p class="stage__title">Parse</p>
+        <p class="stage__body">PyMuPDF, one document at a time and crash-isolated, with a SQLite
+          manifest so a killed run resumes where it stopped.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">3</div>
+      <div><p class="stage__title">OCR</p>
+        <p class="stage__body">Pages with under 40 characters of text go through RapidOCR — 222 pages
+          in the live index — and pages still empty afterwards are counted, not hidden.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">4</div>
+      <div><p class="stage__title">Chunk</p>
+        <p class="stage__body">Section-bounded text chunks that never cross a heading, plus one chunk per
+          table: 11,334 chunks.</p></div>
+    </div>
+    <div class="stage">
+      <div class="stage__num">5</div>
+      <div><p class="stage__title">Embed and index</p>
+        <p class="stage__body"><code>bge-small-en-v1.5</code> on CPU, 384 dimensions, written per document
+          into LanceDB — 186 documents, 2,669 pages, 62 unreadable pages in 22 documents.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">Stack, and what it beat</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Layer</th><th>Choice</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Language</td><td>Python 3.12</td><td>pinned in <code>requirements.txt</code> / <code>requirements.lock.txt</code></td></tr>
+          <tr><td>Parsing</td><td>PyMuPDF, RapidOCR</td><td>OCR only for pages with no text layer</td></tr>
+          <tr><td>Embeddings</td><td><code>bge-small-en-v1.5</code>, CPU</td><td>chosen by benchmark over two alternatives (D-054)</td></tr>
+          <tr><td>Retrieval</td><td>Page-level BM25</td><td>hybrid and reranker built, measured, rejected (D-056, D-081)</td></tr>
+          <tr><td>LLM</td><td><code>qwen3.5:4b</code> via Ollama</td><td>won a 30-case comparison against a 7B and phi4-mini (D-047)</td></tr>
+          <tr><td>Serving</td><td>FastAPI + vanilla JS</td><td>localhost only, CSP <code>connect-src 'self'</code></td></tr>
+          <tr><td>Verification</td><td>Model-free Python suites</td><td>quote verifier 44 cases, corpus 16, table retrieval 14</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section__title">How this was built</h2>
+    <p>
+      Under a written contract rather than ad hoc: <code>AGENTS.md</code> (rules),
+      <code>APPROVALS.md</code> (owner-only approval log), one reviewed step file per change in
+      <code>steps/</code>, <code>DECISIONS.md</code> (every design choice, including the rejected ones)
+      and <code>EVAL.md</code> (every measured run). A change is accepted only if it passes the
+      regression gate against both the previous baseline and the baseline from the start of that step,
+      and not-found accuracy may never drop at all.
+    </p>
+    <p>
+      If you only open three files: <code>ARCHITECTURE.md</code> for the trade-offs,
+      <code>EVAL.md</code> for measurement discipline, <code>DECISIONS.md</code> for what was rejected
+      and why. Claims in this project are either measured or marked "not measured".
+    </p>
+  </section>
+
+  <section class="section" id="run">
+    <h2 class="section__title">Running it yourself</h2>
+    <p class="section__lead">
+      The system is deliberately offline: no hosted demo exists, because the corpus, the embedder weights
+      and the index are not in git. A clone needs three things on disk first, then two commands.
+    </p>
+<pre><code># 1. environment (Python 3.12)
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. build the index from data/corpus (parse, OCR, chunk, embed on CPU)
+.venv\Scripts\python.exe -m ingest.pipeline build
+
+# 3. start the local model, then the chat UI
+.\scripts\launch-llm.ps1
+.\scripts\open-chat.ps1 -Start</code></pre>
+    <p class="figure__caption">
+      Setup and every failure fix: <code>RUNNING.md</code>. Deployment options, and why a normal host
+      cannot take this system:
+      <a href="https://github.com/Sagarshrestha2301/rag-project/blob/main/docs/deploying.md">docs/deploying.md</a>.
+    </p>
+  </section>
+
+  <footer class="footer">
+    <p>
+      Numbers on this page come from <code>EVAL.md</code> (step-22 run) and the live page index;
+      screenshots are captures of the running app. This page is static HTML with no scripts and no
+      external assets, so it renders the same offline as it does here.
+    </p>
+    <p>
+      <a href="https://github.com/Sagarshrestha2301/rag-project">github.com/Sagarshrestha2301/rag-project</a>
+      &nbsp;&middot;&nbsp; <a href="#top">Back to top</a>
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>
