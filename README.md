@@ -1,12 +1,161 @@
-# Offline RAG Project
+# Offline RAG over government reports and papers
 
-Fully offline question answering over 100k+ pages of official reports and papers (PDF, Word), with page-level citations.
+Question answering over 186 scanned and digital PDFs (2,669 pages), **fully offline**, where
+every answer carries a page citation and **every quotation is machine-checked verbatim
+against the page it names**. Click a citation and the PDF page opens with the exact quoted
+sentence highlighted:
+
+![The chat answering a rainfall question, with a verified citation chip](docs/img/ui-answer.png)
+
+Runs on one Windows machine with no internet: local embeddings, local BM25, a 4B local LLM,
+and a CPU-only retrieval stack, on a 4 GB-laptop-GPU budget.
 
 **Target machine:** Windows 11, RTX 3050 4GB VRAM, 16GB RAM. No internet at runtime.
 
-## Status
-First-time setup for the owner (git init, first commit, approvals): see `APPROVALS.md`.
-See `STATUS.md`. **No code is written or installed until the docs are approved and each step is approved separately.**
+## What it does
+
+- **Answers with evidence, not vibes.** A model-written answer only counts as `verified` if
+the quoted sentence appears verbatim on the cited page; otherwise the pipeline re-asks once
+with the failure as feedback, and reports `unverified` rather than pretending.
+- **Honest about absence.** The corpus has real OCR holes, so an unanswerable question
+returns "not found in the indexed documents" plus a count of the pages that stayed
+unreadable after OCR, instead of inventing an answer.
+- **Retrieval you can inspect.** The UI has an evidence rail listing the retrieved passages,
+and a debug tab with the route, timings and token counts behind each answer.
+- **Scale-aware ingestion.** A resumable pipeline with a SQLite manifest, per-document
+crash isolation, duplicate detection, backups and incremental batch adds, built for waves of
+thousands of documents (see `reports/20k-ingestion-plan.md`).
+
+## Results (measured, from `EVAL.md`)
+
+55 question gold set (45 dev, 10 held-out), scored by code against gold pages, gold quotes
+and gold numbers. Last accepted configuration is the **step-22** run,
+`eval/runs/2026-11-29-step22-heading-citation/`, on `qwen3.5:4b`, temperature 0, seed 0,
+`num_ctx` 4096:
+
+| Metric | Result |
+|---|---|
+| **Answers passed** | **48/55** (dev 41/45, held-out 7/10) |
+| Retrieval recall@5 | 45/48 |
+| Retrieval MRR | 0.839 |
+| Citation correctness | 44/48 |
+| Numeric exact match | 41/43 |
+| Not-found accuracy | 5/6 (a) unanswerable questions · 47/48 (b) answerable ones |
+| End-to-end latency | p50 **15.1 s** on the target laptop |
+
+What is unusual about this repo is not those numbers, it is that **changes are allowed to
+fail**: a change is measured, and if the regression gate refuses it, it ships off and the
+losing numbers stay in `EVAL.md` and `DECISIONS.md`. Two examples: a cross-encoder rerank was
+built, measured and **left off** because it failed the gate in both configurations (D-081),
+and the table-chunk retrieval pass gained no gold page while losing one, so it does not ship
+at all (D-104). The table-route numeric window was the opposite case: it gained four
+questions but broke three citation parses (D-102, option a), so the *next* step fixed the
+citation parser instead of deleting the winner (step 22, D-103).
+
+## How it fits together: backend and frontend
+
+One FastAPI process serves both. There is **no separate frontend build and nothing to
+deploy**: the frontend is static files that the backend streams answers to, which is what
+keeps the app runnable with the network unplugged.
+
+| | Where it lives | What it is |
+|---|---|---|
+| **Frontend** | `ui/static/` (5 files + vendored pdf.js) | Vanilla HTML/CSS/JS, no bundler, no framework. Chat UI, five answer states, citation chips, evidence rail, debug tab, theme switch, conversation export, and a pdf.js citation viewer that highlights the quoted sentence. |
+| **Backend** | `ui/server.py` + `generation/` | FastAPI on `127.0.0.1` only. NDJSON token stream, intent router, follow-up condensation, answer cache, not-found gate, prompt `s6-8`, verifier, one retry, `GET /pdf/{name}`. |
+| **Retrieval** | `retrieval/` + `corpus.py` | Page-level BM25, a table-chunk pass behind a flag, and one owner of page text, page words and page paths. |
+| **Ingestion** | `ingest/` + `chunk/` | PDF parse, OCR fallback, table extraction, resumable manifest, chunking, CPU embeddings. |
+| **Evaluation** | `eval/` | 55 questions, the scorer, the regression gate, and every recorded run. |
+
+```mermaid
+flowchart LR
+  subgraph FE["Frontend - ui/static (vanilla JS, no build step)"]
+    UI["chat UI<br/>app.js"]
+    VIEW["citation viewer<br/>pdf.js"]
+  end
+
+  subgraph BE["Backend - ui/server.py (FastAPI, 127.0.0.1 only)"]
+    ROUTE["intent router"] --> COND["condense follow-ups"] --> CACHE["answer cache"]
+    CACHE --> RET["page-level BM25<br/>retrieval/ + corpus.py"]
+    RET --> GATE["not-found gate"]
+    GATE --> PROMPT["prompt s6-8"]
+    PROMPT --> LLM["local LLM<br/>qwen3.5:4b via Ollama"]
+    LLM --> VER["verifier<br/>quote must be verbatim<br/>on its cited page"]
+    VER -->|fails once, with feedback| PROMPT
+    VER --> ANS["answer + citation chips"]
+  end
+
+  UI -->|"POST /api/chat - NDJSON stream"| ROUTE
+  ANS --> UI
+  UI -->|"GET /pdf/{name}"| VIEW
+  VIEW -->|"highlighted quote"| UI
+```
+
+Ingestion, the half that turns documents into something searchable:
+
+```mermaid
+flowchart LR
+  CORP["data/corpus<br/>186 PDFs, 2,669 pages"] --> PARSE["parse<br/>PyMuPDF"]
+  PARSE --> OCR["OCR fallback<br/>Tesseract"]
+  OCR --> ASM["pages.json<br/>+ manifest.sqlite"]
+  ASM --> CHUNK["chunking<br/>text, one chunk per table"]
+  CHUNK --> EMB["embeddings<br/>bge-small-en-v1.5, CPU"]
+  EMB --> IDX["index/chunks.jsonl<br/>11,334 chunks"]
+```
+
+The full UI contract (states, payload, CSP, accessibility) is in `ui/SPEC.md`; the
+component choices and rejected alternatives are in `ARCHITECTURE.md`.
+
+## Screenshots
+
+All three are real states of this app, captured from the running server by
+`scripts/capture-screenshots.mjs` (headless Chrome, the same plumbing the Step 7 checks use).
+Re-run it when the UI changes.
+
+| An answer that passed the verifier | The cited PDF page, quote highlighted | A question the corpus cannot answer |
+|---|---|---|
+| ![verified answer](docs/img/ui-answer.png) | ![citation viewer](docs/img/ui-citation.png) | ![not found, with the OCR warning](docs/img/ui-not-found.png) |
+
+The middle one is the point of the project: the answer said **540 mm**, the verifier proved
+that sentence exists on page 2 of that PDF, and the reader can see it for themselves.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Language | Python 3.12, pinned in `requirements.txt` / `requirements.lock.txt` |
+| Parsing | PyMuPDF, Tesseract OCR for pages with no text layer |
+| Chunking | Section-bounded text chunks plus one chunk per table |
+| Embeddings | `bge-small-en-v1.5` on **CPU** (chosen by benchmark over two alternatives, D-054) |
+| Retrieval | Page-level BM25 (hybrid + reranker built, measured, rejected: D-056, D-081) |
+| LLM | `qwen3.5:4b` via Ollama on `127.0.0.1:11434` (won a 30-case oracle comparison, D-047) |
+| Serving | FastAPI + vanilla JS, localhost only, CSP with `connect-src 'self'` |
+| Verification | Model-free Python suites: quote verifier 44 cases, corpus 16, table retrieval 14 |
+
+## How this was built
+
+This project was built by an AI coding agent under a written contract rather than ad hoc:
+`AGENTS.md` (rules), `APPROVALS.md` (owner-only approval log), one reviewed step file per
+change in `steps/`, `DECISIONS.md` (every design choice, including rejected ones) and
+`EVAL.md` (every measured run). A change is only accepted if it passes the regression gate
+against both the previous baseline and the baseline from the start of that step, and
+not-found accuracy may never drop at all.
+
+If you are reading this as a work sample, the parts worth opening are
+`ARCHITECTURE.md` (trade-offs), `EVAL.md` (measurement discipline) and
+`DECISIONS.md` (what was rejected and why). The prose is deliberately blunt: claims here are
+either measured or marked "not measured".
+
+### Running it yourself
+
+`data/`, `models/` and `index/` are gitignored, so a bare clone does not answer questions:
+the corpus, the embedder weights and the built index have to be on disk first. `RUNNING.md`
+has the setup and every failure fix; the Quickstart below is the short version.
+
+## Project status
+
+Where the work currently stands, with the measured numbers and open decisions, is in
+`STATUS.md`. First-time setup for the owner (git init, first commit, approvals) is in
+`APPROVALS.md`. **No code is written or installed until the docs are approved and each step is approved separately.**
 
 ## Quickstart
 
