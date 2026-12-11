@@ -123,7 +123,7 @@ that sentence exists on page 2 of that PDF, and the reader can see it for themse
 | Layer | Choice |
 |---|---|
 | Language | Python 3.12, pinned in `requirements.txt` / `requirements.lock.txt` |
-| Parsing | PyMuPDF, Tesseract OCR for pages with no text layer |
+| Parsing | PyMuPDF, RapidOCR (`rapidocr`) for pages with no text layer |
 | Chunking | Section-bounded text chunks plus one chunk per table |
 | Embeddings | `bge-small-en-v1.5` on **CPU** (chosen by benchmark over two alternatives, D-054) |
 | Retrieval | Page-level BM25 (hybrid + reranker built, measured, rejected: D-056, D-081) |
@@ -198,6 +198,7 @@ creates `index/` from them.
 | `AGENTS.md` | Rules every coding agent must follow |
 | `APPROVALS.md` | Owner-only record of step approvals (agents read, never edit) |
 | `EVAL.md` | Evaluation set, metrics, regression gate, results |
+| `docs/deploying.md` | Why there is nothing to deploy, and the four places the backend and the model could actually run |
 | `docs/manual.html` | Stand-alone manual for readers who will not open the repo; `reports/build_manual.py` regenerates it, and `scripts/manual-to-pdf.ps1` prints `docs/manual.pdf` for emailing |
 | `steps/NN-name.md` | One file per step: tasks, definition of done, verification |
 
