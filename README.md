@@ -1,6 +1,6 @@
 # Offline RAG over government reports and papers
 
-Question answering over 186 scanned and digital PDFs (2,669 pages), **fully offline**, where
+Question answering over 186 scanned and digital documents (2,669 pages), **fully offline**, where
 every answer carries a page citation and **every quotation is machine-checked verbatim
 against the page it names**. Click a citation and the PDF page opens with the exact quoted
 sentence highlighted:
