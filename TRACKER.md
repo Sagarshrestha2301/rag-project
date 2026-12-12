@@ -112,10 +112,22 @@ step 25  table scope     BUILT      7/7 boxes - headroom 2026-12-10: 2 of the 26
                                      document. No outcome moved, so it is recorded as a
                                      change in what the model reads, not a gain
                                      (D-107). Verdict and tag are yours
+step 26  restricted pass  REJECTED   3/7 boxes - full run of the step-25 pass on
+                                     `CHAT_TABLE_RETRIEVAL=1` **aborted at q031**: the
+                                     pass swaps a 952-char page for a 1,903-char one
+                                     and the prompt exceeds the pinned 4,096 context
+                                     (Ollama 400). 30/55 rows written; no status
+                                     changed and 26/30 answers byte-identical to
+                                     step 22. Flag-off control on the same daemon:
+                                     q031 `verified` at 3,966 prompt tokens. No
+                                     score, no gate - the question set is
+                                     incomplete. Flag stays off; D-108 records the
+                                     rejection. Boxes 3-5 (55/55 run, score, gates)
+                                     are not met
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines
-in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–24 have none yet. Only you
+in `APPROVALS.md` exist for steps 00–07, 09 and 20; steps 08 and 10–26 have none yet. Only you
 create tags. The measured best run is **step 22's 48/55** (`eval/runs/2026-11-29-step22-heading-citation/`),
 which passes all three gate comparisons.
 

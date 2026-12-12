@@ -49,15 +49,15 @@ unrelated. Step 23 measured the *unrestricted* pass at **47/55** with **not-foun
 
 ## Definition of done
 
-- [ ] Pre-flight facts recorded: daemon version, model digest, index counts, 55 questions,
+- [x] Pre-flight facts recorded: daemon version, model digest, index counts, 55 questions,
       flag set only in the run's environment
-- [ ] The smoke run answers q026 and q046 and lives outside `eval/runs/`
+- [x] The smoke run answers q026 and q046 and lives outside `eval/runs/`
 - [ ] The full run is 55/55 rows with `meta.json` carrying `table_retrieval: true`
 - [ ] The run is scored with the shipped scorer and all metrics are recorded
 - [ ] All three gate comparisons run and their exit codes recorded; no explanation used
       except the recorded D-090 q027 reason
-- [ ] The per-question comparison with step 22 is recorded, naming every status change
-- [ ] `STATUS.md`, `TRACKER.md`, `EVAL.md` and the full-run report are updated and PROPOSED
+- [x] The per-question comparison with step 22 is recorded, naming every status change
+- [x] `STATUS.md`, `TRACKER.md`, `EVAL.md` and the full-run report are updated and PROPOSED
       D-108 records the measured effect and a recommendation; the flag is still off in the
       tree and no launch script was changed
 
