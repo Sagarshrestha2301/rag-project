@@ -44,6 +44,7 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-12-12 | start | step 26 | owner
 2026-12-10 | start | step 25 | owner
 2026-12-09 | start | step 24 | owner
 2026-12-09 | start | step 23 | owner
@@ -218,3 +219,11 @@ screen; it claims no eval metric and no full run.)
 above. `steps/25-table-pass-document-scope.md` was drafted by the agent (commit `57083d2`) from
 D-105's two candidate causes; the owner has not yet edited it. The step measures D-105 option 2
 with the no-model screen only and claims no eval metric and no full run.)
+
+(2026-12-12, step 26: typed by the coding agent on the owner's explicit chat instruction - the
+owner answered "Approve step 26 and run it" to the question of what to do with the drafted step
+26, which has no start line - and committed in an `OWNER:` commit as on every earlier approval
+above. The draft `steps/26-restricted-table-pass-full-run.md` and its plan
+`reports/step26-restricted-table-pass-plan-2026-12-10.md` were committed separately in `ffd9c4f`
+before this line, so the step's text is in the tree unedited by the owner; the run it authorises
+is measurement only and leaves `CHAT_TABLE_RETRIEVAL` off in the tree.)
