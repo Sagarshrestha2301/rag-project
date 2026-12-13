@@ -232,16 +232,26 @@ def said_not_found(answer: str) -> bool:
     return first.rstrip(".").lower() == NOT_FOUND_TEXT.rstrip(".").lower()
 
 
-def refused_with_line(answer: str) -> dict:
-    """Did the model write the exact refusal line without citing anything?
+# Step 29: a list item is a line that starts with "- ". The shape check rejects a list with
+# fewer than two items, so one item is never an answer to a list question.
+_LIST_ITEM = re.compile(r"^-\s+\S")
 
-    Two accepted forms, both of which are the prompt's own words and nothing invented:
+
+def refused_with_line(answer: str) -> dict:
+    """Did the model write the exact refusal line instead of an answer?
+
+    Three accepted forms, all of which are the prompt's own words and nothing invented:
 
     - `line_only`: the first non-empty line is the exact line (the old contract);
     - `exact_line_with_prose`: the exact line appears as a whole line somewhere and the
       answer carries **no `[n]` marker at all**, so it never tried to cite a page. This
       is q021/q055, and it is why the rule cannot swallow a real answer attempt (q026,
-      q028 cite a page even while disclaiming one).
+      q028 cite a page even while disclaiming one);
+    - `list_then_line`: the answer has **exactly one** `- ` item and the exact line is its
+      **last** non-empty line (Step 29). A marker on that one item is allowed, because one
+      item cannot answer a list question and the model wrote the refusal line itself: this
+      is case L5 of D-095, `- 14 districts [1]` then the line. Two items are still an
+      answer attempt, and so is a marker in a sentence of its own.
 
     The prose is not read and no paraphrase is accepted: D-060's rule was measured and
     rejected (D-068) because it guessed at meaning.
@@ -251,12 +261,17 @@ def refused_with_line(answer: str) -> dict:
         True
         >>> refused_with_line('No Table 2 here. [3] Das 1970, p. 4: "x"')["accepted"]
         False
+        >>> refused_with_line("- 14 districts [1]\nNot found in the indexed documents.")["form"]
+        'list_then_line'
+        >>> refused_with_line("- a [1]\n- b [1]\nNot found in the indexed documents.")["accepted"]
+        False
     """
     text = (answer or "").strip()
     lines = [line.strip() for line in text.splitlines() if line.strip()] if text else []
     target = NOT_FOUND_TEXT.rstrip(".").lower()
     has_line = any(line.rstrip(".").lower() == target for line in lines)
     markers = len(_INLINE.findall(text))
+    items = [line for line in lines if _LIST_ITEM.match(line)]
 
     if not text:
         return {"accepted": False, "form": None, "markers": 0,
@@ -264,6 +279,12 @@ def refused_with_line(answer: str) -> dict:
     if not has_line:
         return {"accepted": False, "form": None, "markers": markers,
                 "reason": "the exact refusal line is not in the answer"}
+    markers_in_items = len(_INLINE.findall(items[0])) if len(items) == 1 else -1
+    if (markers and len(items) == 1 and markers_in_items == markers
+            and lines[-1].rstrip(".").lower() == target):
+        return {"accepted": True, "form": "list_then_line", "markers": markers,
+                "reason": "one list item then the refusal line: a half-answer to a list "
+                          "question, not a cited answer"}
     if markers:
         return {"accepted": False, "form": None, "markers": markers,
                 "reason": f"the answer cites {markers} page(s), so it is an answer attempt"}
@@ -341,9 +362,9 @@ def verify_answer(answer: str, passages: list[dict], *, check_page=None,
                     "problems": [], "ok": False, "verified_quotes": 0}
 
     if result["said_not_found"]:
-        # A strict refusal that keeps talking is still a problem; the wide form is the
-        # one that deliberately allows prose around the line (Step 15).
-        if refusal["form"] != "exact_line_with_prose":
+        # A strict refusal that keeps talking is still a problem; the wide forms are the
+        # ones that deliberately allow text around the line (Step 15, Step 29).
+        if refusal["form"] not in ("exact_line_with_prose", "list_then_line"):
             extra = [line for line in (answer or "").strip().splitlines()[1:] if line.strip()]
             if extra:
                 result["problems"].append(

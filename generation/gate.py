@@ -78,12 +78,16 @@ def pre_ask(passages: list[dict], floor: float = FLOOR) -> dict:
 def resolve(verdict: dict) -> dict:
     """What the model's answer means, from its verification verdict alone."""
     if verdict.get("said_not_found"):
-        if verdict.get("refusal_form") == "exact_line_with_prose":
+        form = verdict.get("refusal_form")
+        if form == "exact_line_with_prose":
             reason = ("the model refused in its own words, then wrote the prompt's exact "
                       "line and cited no page (Step 15)")
+        elif form == "list_then_line":
+            reason = ("the model wrote one list item and then the prompt's exact line, so "
+                      "it refused rather than answered (Step 29)")
         else:
             reason = "the model refused: the passages do not answer the question"
-        return {"decision": "not_found", "reason": reason}
+        return {"decision": "not_found", "reason": reason, "refusal_form": form}
 
     if verdict.get("ok"):
         return {"decision": "answer",

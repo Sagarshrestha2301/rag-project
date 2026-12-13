@@ -144,6 +144,14 @@ step 26  restricted pass  REJECTED   3/7 boxes - full run of the step-25 pass on
                                      column below 820px, so the chat sat in the left corner;
                                      Playwright now measures app and chat width at 470/390/360
                                      (all fill the viewport, answer and chip on screen)
+step 29  list refusal    MEASURED   7/7 boxes - `refused_with_line` accepts a one-item list
+                                     that ends in the exact refusal line (`list_then_line`),
+                                     so D-095's L5 case returns `not_found` instead of
+                                     `unverified`; `gate.resolve` records the form.
+                                     Stage 1: 0 of 1,505 stored rows move (no eval answer has
+                                     a list item), the full run is **48/55 with 55/55 answers
+                                     byte-identical**, all three gates exit 0, and the L5
+                                     re-ask is the positive evidence. Verdict and tag are yours
 daily 1  meta folder   FIXED      `chunk/test_meta.py` passes again: `to_meta` reads the
                                      type from the first folder that names one, so the 104
                                      wave-01 documents in `incoming-wave-pilot/` get their

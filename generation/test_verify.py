@@ -348,6 +348,37 @@ def an_answer_then_the_exact_line_is_not_a_refusal() -> None:
     assert not result["said_not_found"], result
 
 
+def one_list_item_then_the_line_is_a_refusal() -> None:
+    """Step 29, D-095 case L5: the retry wrote one item, then the exact line."""
+    answer = "- 14 districts [1]\n" + prompt.NOT_FOUND_TEXT
+    result = run(answer)
+    assert result["said_not_found"] and result["ok"], result
+    assert result["refusal_form"] == "list_then_line", result
+
+
+def two_list_items_then_the_line_is_not_a_refusal() -> None:
+    """Two items are a list answer, so the trailing line does not make it a refusal."""
+    answer = "- 14 districts [1]\n- 22 districts [1]\n" + prompt.NOT_FOUND_TEXT
+    result = run(answer)
+    assert not result["said_not_found"], result
+
+
+def a_marker_outside_the_one_item_is_not_a_refusal() -> None:
+    """The marker must sit in the single item; a citing sentence is still an answer."""
+    answer = ("The survey covered 14 districts [1].\n- 14 districts\n"
+              + prompt.NOT_FOUND_TEXT)
+    result = run(answer)
+    assert not result["said_not_found"], result
+
+
+def the_refusal_line_must_be_last_for_the_list_form() -> None:
+    """A list item after the line is not the L5 shape: it is a strict refusal plus text."""
+    answer = prompt.NOT_FOUND_TEXT + "\n- 14 districts [1]"
+    result = run(answer)
+    assert result["refusal_form"] is None and not result["ok"], result
+    assert any("more text follows" in problem for problem in result["problems"]), result
+
+
 def number_not_on_cited_page_fails() -> None:
     """A genuine quotation does not excuse a number the page never states."""
     expect_fail("bad", 'The depth is 54 mm [1].\n\n[1] 1970_Test_Paper_W1.pdf, p. 2: "' + QUOTE + '"',
@@ -459,6 +490,14 @@ def main() -> int:
              a_quoted_refusal_line_is_not_a_refusal),
             ("an answer then the exact line is not a refusal",
              an_answer_then_the_exact_line_is_not_a_refusal),
+            ("one list item then the line is a refusal (Step 29)",
+             one_list_item_then_the_line_is_a_refusal),
+            ("two list items then the line is not a refusal",
+             two_list_items_then_the_line_is_not_a_refusal),
+            ("a marker outside the one item is not a refusal",
+             a_marker_outside_the_one_item_is_not_a_refusal),
+            ("the line must be last for the list form",
+             the_refusal_line_must_be_last_for_the_list_form),
         ]),
         ("list shape (Step 17)", [
             ("prose is not a list answer", prose_is_not_a_list_answer),

@@ -84,6 +84,15 @@ def a_refusal_with_prose_is_also_not_found() -> None:
     assert "exact" in decision["reason"], decision["reason"]
 
 
+def a_list_then_line_refusal_records_its_form() -> None:
+    """Step 29: the record must name the form, so a reader can see which rule fired."""
+    decision = gate.resolve({"said_not_found": True, "ok": True, "problems": [],
+                             "refusal_form": "list_then_line"})
+    assert decision["decision"] == "not_found", decision
+    assert decision["refusal_form"] == "list_then_line", decision
+    assert "one list item" in decision["reason"], decision["reason"]
+
+
 def a_strict_refusal_does_not_mention_the_wide_form() -> None:
     decision = gate.resolve({"said_not_found": True, "ok": True, "problems": [],
                              "refusal_form": "line_only"})
@@ -115,6 +124,8 @@ def main() -> int:
         ("after the model: the verdict", [
             ("a refusal is not-found", a_refusal_is_not_found),
             ("a refusal with prose is not-found and says so", a_refusal_with_prose_is_also_not_found),
+            ("a one-item list refusal records its form (Step 29)",
+             a_list_then_line_refusal_records_its_form),
             ("a strict refusal keeps the plain reason", a_strict_refusal_does_not_mention_the_wide_form),
             ("a verified answer is an answer", a_verified_answer_is_an_answer),
             ("a failed check is unverified, not a refusal",
