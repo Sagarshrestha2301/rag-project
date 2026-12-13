@@ -33,6 +33,18 @@ fix a sentence the prompt invited, and the answer stays `unverified`.
 The same answer fails in **2 of the 27 stored runs** (steps 21 and 22) and passes in the other 25,
 so the defect is narrow: it appears when the model names the document by its label year.
 
+Reproduced at the function level on 2026-12-13 with the stored answer and the quoted page as a
+`read_page` stub (`generation.verify.prose_number_problems`, no model call):
+
+```
+problems: ['[1] the sentence states 1970, but that number is not on
+           1970_Das_Beliefs_..._W1999918290.pdf page 1']
+numbers in file name: ['1970']
+```
+
+That is the whole complaint, and the file name's only number is `1970`, so the proposed rule would
+remove exactly this problem and nothing else in that answer.
+
 ## Options
 
 1. **Verifier rule (recommended).** A stated number that appears in the cited file name is the
