@@ -165,6 +165,37 @@ def heading_line_year_is_not_a_prose_number() -> None:
     assert not verify.prose_number_problems(HEADING_ANSWER, citations, fake_page)
 
 
+LABEL_ANSWER = (
+    "Flood damage reached 12,000 rupees [1]. This is stated in Third 1972 [1].\n\n"
+    '[1] 1972_Third_Paper_W3.pdf, p. 4: "Flood damage reached 12,000 rupees in 1993"'
+)
+
+
+def label_year_of_the_cited_document_passes() -> None:
+    """Step 27, q042's shape: `Third 1972` cites the 1972 document, whose page has no 1972."""
+    result = verify.verify_answer(LABEL_ANSWER, THIRD_PASSAGE, check_page=fake_page)
+    assert result["ok"], result["problems"]
+
+
+def label_year_of_another_document_still_fails() -> None:
+    """`1972` is not in the cited file's name here, so the number needs its page."""
+    answer = ("540 mm fell in 24 hours at Tistung [1]. This is stated in Third 1972 [1].\n\n"
+              '[1] 1970_Test_Paper_W1.pdf, p. 2: "The 24-hour rainfall depth of 540 mm at '
+              'Tistung"')
+    expect_fail("bad", answer, "states 1972")
+
+
+def a_wrong_year_on_the_label_document_still_fails() -> None:
+    answer = LABEL_ANSWER.replace("Third 1972", "Third 1975")
+    expect_fail("bad", answer, "states 1975")
+
+
+def file_name_hash_digits_never_become_labels() -> None:
+    """The real q042 name: only `1970` is a label, the `W1999918290` tail is not."""
+    name = "1970_Das_Beliefs_superstitions_and_taboos_associated_with_bamboos_in_W1999918290.pdf"
+    assert verify.stated_numbers(name) == ["1970"]
+
+
 def strict_form_still_parses_the_same() -> None:
     parsed = verify.parse_citations('[1] 1970_Test_Paper_W1.pdf, p. 2: "x"')[0]
     assert (parsed["file"], parsed["page"], parsed["quote"]) == (
@@ -445,6 +476,15 @@ def main() -> int:
             ("a heading line naming another file fails", heading_line_naming_another_file_fails),
             ("the file name's year is not a stated number", heading_line_year_is_not_a_prose_number),
             ("the strict form parses exactly as before", strict_form_still_parses_the_same),
+        ]),
+        ("document-label year (Step 27)", [
+            ("a year in the cited file name is not a stated number",
+             label_year_of_the_cited_document_passes),
+            ("the same year against another document still fails",
+             label_year_of_another_document_still_fails),
+            ("a wrong year on the label document still fails",
+             a_wrong_year_on_the_label_document_still_fails),
+            ("file-name hash digits are never labels", file_name_hash_digits_never_become_labels),
         ]),
         ("real corpus page", [
             ("a quotation copied from a real PDF verifies", real_quote_verifies),

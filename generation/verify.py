@@ -14,6 +14,11 @@ the prompt's passage heading, the line reads `[2] Das 1970, page 2, file <name>.
 same file, page and quote checks still run; the line is also stripped from the body, so a year
 in the file name is not read as a stated number.
 
+Step 27 adds one exception to the number check, and it is not a looser check either: a number
+that is part of the **cited file's own name** is the document's label (the prompt prints each
+passage as `PASSAGE [1] - Das 1970, page 1, file 1970_Das_....pdf`), so "this is stated in Das
+1970 [1]" is not a claim that needs a page (q042). Every other number is still checked.
+
 A second check covers the numbers in the prose. Every number a sentence states must
 appear on a page that same sentence cites, so "which is 54 mm [1]" fails when page 1
 says 540 mm and the quotation happens to be genuine. Measured on the 55 saved answers
@@ -157,11 +162,31 @@ def stated_numbers(text: str) -> list[str]:
     return [raw.replace(",", "") for raw in _NUMBER.findall(text or "")]
 
 
+SKIP_LABEL_NUMBERS = True
+"""Step 27: a number in the cited file name is the document's label, not a stated fact."""
+
+
+def measured_name(file: str) -> str:
+    """The bare file name a citation names, with either separator."""
+    return pathlib.PurePosixPath(str(file).replace("\\", "/")).name
+
+
 def prose_number_problems(answer: str, citations: list[dict], read_page) -> list[str]:
     """Every number a sentence states must be on a page that sentence cites.
 
     The page read is the one the citation line names, not the passage's page, so a
     citation that already points at the wrong page is judged on what it actually claims.
+
+    A number that appears in the cited file name is skipped: the prompt prints the label
+    (`Das 1970`) beside every passage, so the model repeats it (q042) and it is the
+    document's own label rather than something the page has to print.
+
+    Example:
+        >>> prose_number_problems(
+        ...     'This fact is stated in Das 1970 [1].',
+        ...     [{'n': 1, 'file': '1970_Das.pdf', 'page': 1}],
+        ...     lambda name, page: 'Fifty species ... (Das, 2004).')
+        []
     """
     body = _without_citations(answer)
     by_number = {c["n"]: (c["file"], c["page"]) for c in citations}
@@ -174,6 +199,10 @@ def prose_number_problems(answer: str, citations: list[dict], read_page) -> list
             numbers_on[key] = set(stated_numbers(read_page(name, page)))
         return numbers_on[key]
 
+    def label_numbers(name: str) -> set[str]:
+        """The numbers in a file name: the document's own label, never a fact."""
+        return set(stated_numbers(name))
+
     for sentence in sentences(body):
         markers = sorted({int(n) for n in _INLINE.findall(sentence)})
         numbers = stated_numbers(_INLINE.sub(" ", sentence))
@@ -181,13 +210,15 @@ def prose_number_problems(answer: str, citations: list[dict], read_page) -> list
         if not numbers or not targets:
             continue
         for number in dict.fromkeys(numbers):
-            if any(number in page_numbers(pathlib.PurePosixPath(str(file).replace("\\", "/")).name, int(page))
+            if any(number in page_numbers(measured_name(file), int(page))
                    for file, page in targets):
                 continue
+            if SKIP_LABEL_NUMBERS and any(number in label_numbers(measured_name(file))
+                                          for file, _ in targets):
+                continue
             file, page = targets[0]
-            name = pathlib.PurePosixPath(str(file).replace("\\", "/")).name
             problems.append(f"[{markers[0]}] the sentence states {number}, but that number is "
-                            f"not on {name} page {page}")
+                            f"not on {measured_name(file)} page {page}")
     return problems
 
 
