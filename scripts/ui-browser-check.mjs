@@ -53,19 +53,24 @@ async function checkViewer(session) {
   }
   const pageOk = Number(seen.page) === clicked.page;
 
+  // The forward/back check needs a second page. A one-page press release cannot move, so it
+  // is skipped rather than failed: "page 1 of 1" comes from the viewer's own label.
+  const pageCount = Number((/of (\d+)/.exec(seen.meta || "") || [])[1] || 0);
+  const navSkipped = pageCount === 1;
+
   // One page forward: the quote belongs to the cited page, so nothing is highlighted.
-  const forward = await clickViewer(session, "cite-next");
+  const forward = navSkipped ? null : await clickViewer(session, "cite-next");
   const away = forward
     ? await waitForViewer(session, (state) => Number(state.page) !== clicked.page)
     : null;
-  const awayOk = Boolean(away && away.hits === 0);
+  const awayOk = navSkipped || Boolean(away && away.hits === 0);
 
-  const back = awayOk ? await clickViewer(session, "cite-prev") : false;
+  const back = awayOk && !navSkipped ? await clickViewer(session, "cite-prev") : false;
   const again = back
     ? await waitForViewer(session, (state) =>
         Number(state.page) === clicked.page && state.hits > 0)
     : null;
-  const backOk = Boolean(again);
+  const backOk = navSkipped || Boolean(again);
 
   const closed = await session.evaluate(`(() => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -94,7 +99,8 @@ async function checkViewer(session) {
 
   return { ...(again || seen),
            ok: pageOk && seen.hits > 0 && awayOk && backOk && closed === true && cardOk,
-           pageOk, awayOk, backOk, cardOk, awayPage: away ? away.page : null,
+           pageOk, awayOk, backOk, cardOk, navSkipped, pageCount,
+           awayPage: away ? away.page : null,
            cardPage: card ? card.page : null, closed: closed === true, chip: clicked };
 }
 
@@ -326,8 +332,10 @@ if (state.viewer) {
       `${viewer.canvas.w}x${viewer.canvas.h} · highlights ${viewer.hits}`);
     console.log(`viewer text  ${viewer.hitText}`);
     if (viewer.note) console.log(`viewer note  ${viewer.note}`);
-    console.log(`viewer nav   page ${viewer.chip.page} with a highlight, page ` +
-      `${viewer.awayPage} without one, back ${viewer.backOk ? "yes" : "no"}`);
+    console.log(viewer.navSkipped
+      ? `viewer nav   skipped: the cited document has ${viewer.pageCount} page`
+      : `viewer nav   page ${viewer.chip.page} with a highlight, page ` +
+        `${viewer.awayPage} without one, back ${viewer.backOk ? "yes" : "no"}`);
     console.log(`viewer card  source card opens page ${viewer.cardPage} with ` +
       `${viewer.cardOk ? "a highlight" : "NO highlight"}`);
     console.log(`viewer closed ${viewer.closed}`);

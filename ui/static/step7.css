@@ -212,6 +212,16 @@
   .evidence__body { padding: 10px; }
 }
 
+/* Phone: the rail covers the thread instead of holding 90vw of it, and clears the safe areas. */
+@media (max-width: 480px) {
+  .app:not(.app--evidence-hidden) .evidence {
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .evidence__head { padding-top: env(safe-area-inset-top); }
+  .evidence__tab, .evidence__icon { min-height: 44px; min-width: 44px; }
+}
+
 /* ------------------------------------------------------- citation viewer */
 
 /* The cited PDF page, opened from a chip or a source card. Additive: it is a modal the

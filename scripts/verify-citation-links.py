@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 
 import pymupdf  # noqa: E402
 
+from corpus import page_text as corpus_page_text  # noqa: E402
 from generation.verify import norm  # noqa: E402
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
@@ -112,6 +113,21 @@ def page_text(pdf_bytes: bytes, page: int) -> str:
         return pdf[page - 1].get_text()
 
 
+def checked_text(doc: str, page: int, served: str) -> tuple[str, bool]:
+    """The page text to compare with, and whether it came from the OCR fallback.
+
+    A scanned page has no text layer of its own, so the served PDF reads as empty while the
+    pipeline verified the quote against the OCR text it indexed (step 19, D-098). The check
+    reads the same text the product does rather than calling that page a failure.
+    """
+    if served.strip():
+        return served, False
+    try:
+        return corpus_page_text(doc, page), True
+    except (KeyError, FileNotFoundError, ValueError):
+        return served, False
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="verify-citation-links")
     parser.add_argument("server", nargs="?", default=DEFAULT_SERVER)
@@ -142,7 +158,7 @@ def main(argv: list[str]) -> int:
             quote = citation.get("quote") or ""
             status, kind, body = fetch(args.server, doc, page)
             served_ok = status == 200 and kind.startswith("application/pdf")
-            text = page_text(body, page) if served_ok else ""
+            text, ocr = checked_text(doc, page, page_text(body, page) if served_ok else "")
             found = bool(quote) and norm(quote) in norm(text)
             ok = served_ok and found
             failures += 0 if ok else 1
@@ -150,11 +166,12 @@ def main(argv: list[str]) -> int:
                 "id": question_id, "n": citation.get("n"), "doc": doc, "page": page,
                 "chip_url": "/pdf/" + urllib.parse.quote(doc, safe="") + f"#page={page}",
                 "http_status": status, "content_type": kind, "quote": quote,
-                "quote_on_page": found, "page_chars": len(text), "ok": ok,
+                "quote_on_page": found, "page_chars": len(text), "ocr_fallback": ocr, "ok": ok,
             })
             head = doc[:44] + ("…" if len(doc) > 44 else "")
             print(f"{question_id}  [{citation.get('n')}] {head} p.{page}  HTTP {status}  "
                   f"quote on page: {'yes' if found else 'NO'}"
+                  f"{' (OCR text)' if ocr else ''}"
                   f"{'' if served_ok else '  (not a served PDF)'}")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

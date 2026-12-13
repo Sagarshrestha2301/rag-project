@@ -25,8 +25,12 @@ The UI adds a streaming wrapper and a debug payload, and nothing else that could
 what the eval scores.
 
 Not in scope: accounts or multi-user access (out of scope in `REQUIREMENTS.md`),
-document upload (Step 8), corpus or index editing, non-English documents, mobile-native
-layouts.
+document upload (Step 8), corpus or index editing, non-English documents, a mobile **app**
+(no service worker, no install prompt, no offline shell).
+
+A responsive **web** layout at phone widths is in scope since step 28: the same page, with the
+sidebar as a closed overlay, 44x44 tap targets, safe-area padding and no sideways scroll at
+360-430px. Measured in `reports/step28-phone-audit.md`.
 
 ## 2. Where the code lives
 
@@ -77,9 +81,14 @@ Grid: `264px | minmax(0, 1fr) | 360px`. The sidebar collapses to `0` exactly as 
 today (`.app--collapsed`). The evidence rail collapses to `0` too
 (`.chat--evidence-hidden`), toggled from the header and remembered per browser.
 
-Below 1080px the evidence rail stops being a column and becomes a bottom sheet over the
-thread (`.evidence--sheet`), with the same two tabs; below 760px the sidebar is an
-overlay drawer. The layout never drops a control — every action stays reachable.
+Below 1080px the evidence rail stops being a column and becomes a sheet over the thread, with
+the same two tabs, anchored to the **right edge** at `min(420px, 90vw)` and full width under
+480px (the shipped layout; the earlier "bottom sheet" wording described a design that was
+never built — corrected in step 28). Below 820px the sidebar is an **overlay drawer, closed on
+first load**: `.app--sidebar-open` is the only thing that shows it, a tap outside or on a
+conversation closes it, and `body.sidebar-open` locks page scroll. `app--collapsed` keeps its
+desktop meaning and does not hide the phone drawer. The layout never drops a control — every
+action stays reachable.
 
 BEM blocks: `.sidebar`, `.chat`, `.thread`, `.message`, `.composer`, `.evidence`,
 `.source`, `.debug`, `.state-badge`, `.unreadable-warning`, `.empty`. Elements and

@@ -81,6 +81,17 @@
 
   const active = () => state.conversations.find((c) => c.id === state.activeId);
 
+  // ------------------------------------------------------------- phone shell
+
+  // Under 820px the sidebar is an overlay (app.css), so it has its own open state and never
+  // reuses `app--collapsed`, whose value is saved per browser and means "hidden on desktop".
+  const isPhoneShell = () => window.matchMedia("(max-width: 820px)").matches;
+
+  const setSidebarOpen = (open) => {
+    el.app.classList.toggle("app--sidebar-open", open);
+    document.body.classList.toggle("sidebar-open", open);
+  };
+
   // ---------------------------------------------------------------- markdown
 
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) =>
@@ -700,6 +711,12 @@
   // -------------------------------------------------------------- delegation
 
   document.addEventListener("click", (event) => {
+    // A tap on the backdrop, the thread or anywhere outside the open overlay closes it.
+    if (isPhoneShell() && el.app.classList.contains("app--sidebar-open")
+        && !event.target.closest(".sidebar") && !event.target.closest('[data-action="toggle-sidebar"]')) {
+      setSidebarOpen(false);
+    }
+
     const target = event.target.closest("[data-action]");
     if (!target) return;
     const action = target.dataset.action;
@@ -709,10 +726,15 @@
       state.conversations.unshift(convo);
       state.activeId = convo.id;
       state.evidenceIndex = null;
+      if (isPhoneShell()) setSidebarOpen(false);
       renderSidebar(); renderThread(); save();
       el.input.focus();
     } else if (action === "toggle-sidebar") {
-      el.app.classList.toggle("app--collapsed");
+      if (isPhoneShell()) {
+        setSidebarOpen(!el.app.classList.contains("app--sidebar-open"));
+      } else {
+        el.app.classList.toggle("app--collapsed");
+      }
       save();
     } else if (action === "toggle-evidence") {
       el.app.classList.toggle("app--evidence-hidden");
@@ -734,6 +756,7 @@
     } else if (action === "open-chat") {
       state.activeId = target.dataset.id;
       state.evidenceIndex = null;
+      if (isPhoneShell()) setSidebarOpen(false);
       renderSidebar(); renderThread(); save();
     } else if (action === "delete-chat") {
       event.stopPropagation();
