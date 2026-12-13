@@ -123,7 +123,16 @@ step 26  restricted pass  REJECTED   3/7 boxes - full run of the step-25 pass on
                                      score, no gate - the question set is
                                      incomplete. Flag stays off; D-108 records the
                                      rejection. Boxes 3-5 (55/55 run, score, gates)
-                                     are not met
+                                     are not metstep 27  label year        MEASURED   6/6 boxes - a stated number that is in the cited
+                                     file's own name is the document's label, so q042's
+                                     `1970` no longer fails the numeric rule. Stage 1 moved
+                                     **q042 only (steps 21, 22)**; the full run is **48/55,
+                                     every metric identical to step 22**, q042 verified on 1
+                                     attempt instead of 2 and 54 of 55 answers byte-identical;
+                                     all three gates exit 0. **The score does not move** - the
+                                     scorer never reads `status` - so this is a correctness
+                                     fix (D-109). Start was chat only: `APPROVALS.md` has no
+                                     step-27 line, by your instruction
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

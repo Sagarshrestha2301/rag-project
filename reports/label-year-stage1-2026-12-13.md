@@ -1,6 +1,8 @@
 # Step 27 Stage 1 - the document-label year, re-scored with no model call
 
-Every `eval/runs/*/run.jsonl` is re-verified with `generation.verify` 27 restatable runs, each re-verified twice and scored: the new rule off, then on. The baseline is the off copy, not the stored status, so older contract rules cannot be mistaken for the change.
+Every `eval/runs/*/run.jsonl` is re-verified with `generation.verify` and scored with `eval/score.py`, no model call.
+
+Each of the 27 restatable runs is re-verified twice and scored: the new rule off, then on. The baseline is the off copy, not the stored status, so older contract rules cannot be mistaken for the change.
 
 | run | passed before | passed after | status moves | pass flips |
 |---|---|---|---|---|
