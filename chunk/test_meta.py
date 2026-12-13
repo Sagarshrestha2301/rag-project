@@ -77,6 +77,14 @@ def unknown_folder_has_no_doc_type():
     assert got.doc_type == "" and got.publisher == "", got
 
 
+def a_staging_folder_is_skipped():
+    # Wave 01 waits in `incoming-wave-pilot/`, so the type folder is one level down.
+    got = meta.to_meta("data/corpus/incoming-wave-pilot/reports/CGIAR/nd_Panel.pdf")
+    assert got.doc_type == "report" and got.publisher == "CGIAR", got
+    paper = meta.to_meta("data/corpus/wave-02/papers/01_Floods_GLOFs/2020_x.pdf")
+    assert paper.doc_type == "journal-article" and paper.publisher == "", paper
+
+
 # --- the real corpus -----------------------------------------------------
 
 def every_corpus_document_gets_honest_metadata():
@@ -168,6 +176,7 @@ def main() -> int:
         ("the year must be at the start", year_must_be_at_the_start),
         ("windows and posix separators agree", windows_separators_give_the_same_answer),
         ("an unknown folder has no doc type", unknown_folder_has_no_doc_type),
+        ("a staging folder is skipped", a_staging_folder_is_skipped),
     ]:
         check(name, fn)
 

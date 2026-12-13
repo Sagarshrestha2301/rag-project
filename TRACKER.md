@@ -144,6 +144,11 @@ step 26  restricted pass  REJECTED   3/7 boxes - full run of the step-25 pass on
                                      column below 820px, so the chat sat in the left corner;
                                      Playwright now measures app and chat width at 470/390/360
                                      (all fill the viewport, answer and chip on screen)
+daily 1  meta folder   FIXED      `chunk/test_meta.py` passes again: `to_meta` reads the
+                                     type from the first folder that names one, so the 104
+                                     wave-01 documents in `incoming-wave-pilot/` get their
+                                     type and publisher. None of them is in the live index,
+                                     so no score and no gate moved
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

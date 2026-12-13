@@ -13,6 +13,8 @@ Usage:
     from chunk.meta import to_meta
     to_meta("data/corpus/reports/USGS/1991_..._18253.pdf")
     # DocMeta(file="1991_..._18253.pdf", year=1991, publisher="USGS", doc_type="report")
+    to_meta("data/corpus/incoming-wave-pilot/reports/CGIAR/nd_Panel.pdf")
+    # DocMeta(file="nd_Panel.pdf", year=None, publisher="CGIAR", doc_type="report")
 """
 
 from __future__ import annotations
@@ -54,7 +56,14 @@ def path_parts(path: str | pathlib.Path) -> tuple[str, ...]:
 
 
 def to_meta(path: str | pathlib.Path) -> DocMeta:
-    """Derive what the path states outright; leave the rest empty."""
+    """Derive what the path states outright; leave the rest empty.
+
+    The document type comes from the first folder that names one, so a staging
+    prefix is skipped: `incoming-wave-pilot/reports/CGIAR/1991_x.pdf` is a report
+    published by CGIAR, exactly as `reports/CGIAR/1991_x.pdf` is. Wave folders
+    (`incoming-wave-*`, `wave-NN/`) are where files wait before `add-batch`
+    places them, and 50 documents of wave 01 are read from there today.
+    """
     parts = path_parts(path)
     if not parts:
         raise ValueError(f"no file name in {path!r}")
@@ -64,8 +73,16 @@ def to_meta(path: str | pathlib.Path) -> DocMeta:
     match = YEAR.match(name)
     year = int(match.group("year")) if match else None
 
-    doc_type = DOC_TYPE_BY_FOLDER.get(folders[0], "") if folders else ""
-    publisher = folders[1] if folders and folders[0] == PUBLISHER_FOLDER and len(folders) > 1 else ""
+    doc_type = ""
+    publisher = ""
+    for index, folder in enumerate(folders):
+        kind = DOC_TYPE_BY_FOLDER.get(folder)
+        if not kind:
+            continue
+        doc_type = kind
+        if folder == PUBLISHER_FOLDER and index + 1 < len(folders):
+            publisher = folders[index + 1]
+        break
 
     return DocMeta(file=name, year=year, publisher=publisher, doc_type=doc_type)
 
