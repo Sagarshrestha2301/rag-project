@@ -125,6 +125,34 @@ two check fixes above and the new audit), and nothing else did. The offline box 
 re-measured: no asset, webfont or inline style was added and the CSP is untouched, but the
 network-off run was not repeated.
 
+## Second pass, 2026-12-13 (the owner reported it still broken, and it was)
+
+The first pass passed its own audit because the audit measured the empty state and never
+compared the shell's width with the viewport. The owner's phone screenshot showed the chat
+squeezed into the left corner with a wide empty band beside it.
+
+**Cause, measured with Playwright at 470x902** (`scripts/ui-phone-playwright.mjs`, installed
+Chrome, `deviceScaleFactor 3`, `isMobile`, `hasTouch`, a real question answered on the page):
+`app` was **470px** but `chat` was **264px**, because `step7.css` is loaded after `app.css` and
+its `@media (max-width: 1080px)` block sets `grid-template-columns: var(--sidebar-w) minmax(0, 1fr)`.
+Same specificity, later stylesheet, so it beat the 820px rule in `app.css` and the hidden
+sidebar kept its column. The header also clipped "Evidence" and "Save chat", because flex items
+shrink by default and only the title had `min-width: 0`.
+
+**Fixed:** a nested `@media (max-width: 820px)` in `step7.css` sets a single-column grid for all
+four app states; `flex: none` on `.chat__icon` and `.chat__save`, and the status line truncates.
+**Re-measured after the fix:**
+
+| width | app | chat | header | problems |
+|---|---|---|---|---|
+| 470 | 470 | 470 | title 261 + 44 + 63 + 66 | none |
+| 390 | 390 | 390 | title 181 + 44 + 63 + 66 | none |
+| 360 | 360 | 360 | title 151 + 44 + 63 + 66 | none |
+
+All three PASS with a `verified` answer and a citation chip on screen, and 0 console errors.
+The eight-viewport audit gained the check that would have caught it (`shell fills`), and the
+five phone/tablet viewports still pass.
+
 ## Definition of done
 
 - [x] Audit recorded at six widths, portrait and landscape: no horizontal scrollbar, no clipped

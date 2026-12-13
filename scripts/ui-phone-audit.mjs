@@ -78,8 +78,16 @@ const MEASURE = `(() => {
   const sideBox = box(sidebar);
   const composer = box(document.querySelector('.composer'));
   const input = document.querySelector('.composer__input');
+  const app = box(document.querySelector('.app'));
+  const chat = box(document.querySelector('.chat'));
   return {
     viewport: { w: innerWidth, h: innerHeight },
+    // The shell must fill the viewport. A later stylesheet can keep a sidebar column alive
+    // under the breakpoint, which squeezes the chat into the left corner (step 28 defect).
+    shellFills: Boolean(app && chat && Math.abs(chat.w - innerWidth) <= 1
+                        && Math.abs(app.w - innerWidth) <= 1),
+    appWidth: app ? app.w : null,
+    chatWidth: chat ? chat.w : null,
     hScroll: document.documentElement.scrollWidth > innerWidth + 1,
     headerOverflow: (() => {
       const head = document.querySelector('.chat__header');
@@ -182,6 +190,9 @@ try {
 
     const problems = [];
     if (isPhoneWidth) {
+      if (!first.shellFills) {
+        problems.push(`chat ${first.chatWidth}px in a ${first.viewport.w}px viewport`);
+      }
       if (first.hScroll) problems.push("horizontal scroll");
       if (first.sidebarVisible) problems.push("sidebar open on first load");
       if (!first.composerAboveFold) problems.push("composer below the fold");
@@ -212,13 +223,16 @@ const lines = [
   "",
   `Server: ${SERVER}. Chrome viewports, device scale 1, fresh localStorage before each width.`,
   "",
-  "| viewport | h-scroll | header overflow | sidebar at first load | composer above fold | input | controls < 44px | overlay open/close |",
-  "|---|---|---|---|---|---|---|---|",
+  "| viewport | shell | h-scroll | header overflow | sidebar at first load | composer above fold | input | controls < 44px | overlay open/close |",
+  "|---|---|---|---|---|---|---|---|---|",
   ...rows.map((row) => {
     const small = row.first.small.length
       ? row.first.small.map((item) => `${item.label} ${item.w}x${item.h}`).join("; ")
       : "-";
-    return `| ${row.name} | ${row.first.hScroll ? "**yes**" : "no"} ` +
+    const shell = !row.phone ? "&mdash;"
+      : (row.first.shellFills ? "fills" : `**chat ${row.first.chatWidth}px**`);
+    return `| ${row.name} | ${shell} ` +
+      `| ${row.first.hScroll ? "**yes**" : "no"} ` +
       `| ${row.first.headerOverflow ? "**yes**" : "no"} ` +
       `| ${row.first.sidebarVisible ? "shown" : "hidden"} ` +
       `| ${row.first.composerAboveFold ? "yes" : "**no**"} ` +

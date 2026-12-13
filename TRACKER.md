@@ -139,7 +139,11 @@ step 26  restricted pass  REJECTED   3/7 boxes - full run of the step-25 pass on
                                      tap (5 of 5 phone/tablet viewports PASS). Unticked: citation
                                      chips are 36px wide, the diff also touches three scripts, and
                                      the network-off run was not repeated. No eval reads the UI, so
-                                     no eval row is due. Start was chat only
+                                     no eval row is due. **A second pass fixed a real defect the
+                                     first audit missed**: `step7.css` kept a 264px sidebar
+                                     column below 820px, so the chat sat in the left corner;
+                                     Playwright now measures app and chat width at 470/390/360
+                                     (all fill the viewport, answer and chip on screen)
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines

@@ -199,6 +199,15 @@
     position: relative;
   }
   .app--collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+
+  /* This sheet is loaded after app.css, so its grid would otherwise win and keep the
+     264px sidebar column below 820px, squeezing the chat into the left corner (step 28).
+     Under 820 the sidebar is a fixed overlay, so the grid is a single column. */
+  @media (max-width: 820px) {
+    .app, .app--collapsed, .app--evidence-hidden, .app--collapsed.app--evidence-hidden {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .app:not(.app--evidence-hidden) .evidence {
     position: absolute;
     inset: 0 0 0 auto;
