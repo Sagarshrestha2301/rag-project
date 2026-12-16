@@ -157,6 +157,19 @@ daily 1  meta folder   FIXED      `chunk/test_meta.py` passes again: `to_meta` r
                                      wave-01 documents in `incoming-wave-pilot/` get their
                                      type and publisher. None of them is in the live index,
                                      so no score and no gate moved
+step 30  list range      MEASURED   7/7 boxes - a list answer must state the question's own
+                                     number (`11-15 m` for q050) in the list body or its
+                                     one closing sentence, not only in the quotation.
+                                     `list_shape_problems(answer, asked_numbers)` and
+                                     `verify_answer(asked_numbers=...)`, wired through
+                                     `answer._verdict`; prompt `s6-10` -> `s6-11`.
+                                     Stage 1, no model: **q050 only**, in 8 stored runs;
+                                     q036 never moves. Full run **48/55, every metric
+                                     identical to step 29, all 55 answers byte-identical**;
+                                     q050 status moved `verified` -> `unverified` on
+                                     `attempts=2` (the retry repeated the answer) and still
+                                     passes the scorer, so the score does not move. All
+                                     three gates exit 0 (D-111). Verdict and tag are yours
 ```
 
 `git tag` lists **step-00-approved … step-05-approved** and nothing later. Completion lines
