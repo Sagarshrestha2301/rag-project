@@ -97,6 +97,27 @@ def a_list_route_verifies_the_shape() -> None:
         verify.page_text = original
 
 
+def the_question_s_numbers_reach_the_verifier() -> None:
+    """Step 30: a list answer that drops the number the question asks about fails."""
+    page = ("The 24-hour rainfall depth of 540 mm at Tistung was recorded in July 1970, "
+            "and 139 households were surveyed.")
+    original = verify.page_text
+    verify.page_text = lambda doc, number: page
+    try:
+        verdict = answer._verdict(VERIFIED, PASSAGES, {"list": True},
+                                  "Which crops grow up to 11-15 m from a bamboo row?")
+        assert not verdict["ok"], verdict
+        assert any("the question asks about 11, 15" in p for p in verdict["problems"]), \
+            verdict["problems"]
+        again = answer._verdict(VERIFIED, PASSAGES, {"list": True},
+                                "Which crops grow up to 540 mm of rain?")
+        assert again["ok"], again
+        plain = answer._verdict(VERIFIED, PASSAGES, {}, "11-15 m crops")
+        assert plain["ok"], "a non-list route must not gain the rule"
+    finally:
+        verify.page_text = original
+
+
 def the_retry_text_still_carries_the_refusal() -> None:
     messages, _ = answer._retry_messages(MESSAGES, FAILED, PROBLEMS,
                                          {"prompt_tokens": 4030, "answer_tokens": 33})
@@ -110,6 +131,8 @@ def main() -> int:
         ("the threshold is RETRY_HEADROOM x num_ctx", the_threshold_is_the_measured_limit),
         ("missing counts keep the answer", missing_counts_keep_the_answer),
         ("a list route verifies the shape (Step 17)", a_list_route_verifies_the_shape),
+        ("the question's numbers reach the verifier (Step 30)",
+         the_question_s_numbers_reach_the_verifier),
         ("the retry still offers the refusal", the_retry_text_still_carries_the_refusal),
     ]
     for name, fn in cases:

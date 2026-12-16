@@ -379,6 +379,38 @@ def the_refusal_line_must_be_last_for_the_list_form() -> None:
     assert any("more text follows" in problem for problem in result["problems"]), result
 
 
+def a_list_that_drops_the_question_s_number_fails() -> None:
+    """Step 30, q050: five crops listed, the `11-15 m` of the question only in the quote."""
+    answer = ('- Ginger [1]\n- Turmeric [1]\n\n'
+              '[1] 1970_Test_Paper_W1.pdf, p. 3: "' + QUOTE + ' 11-15 m from the row."')
+    result = verify.verify_answer(answer, [{"doc": "1970_Test_Paper_W1.pdf", "page": 3}],
+                                  check_page=lambda name, page: QUOTE + " 11-15 m from the row.",
+                                  list_style=True, asked_numbers=["11", "15"])
+    assert not result["ok"], result
+    assert any("the question asks about 11, 15" in problem for problem in result["problems"]), result
+
+
+def a_list_that_states_the_number_passes() -> None:
+    """The one closing sentence is enough, and a number in an item counts too."""
+    page = QUOTE + " 11-15 m from the row."
+    answer = ('- Ginger [1]\n- Turmeric [1]\nAll up to 11-15 m from the row.\n\n'
+              '[1] 1970_Test_Paper_W1.pdf, p. 3: "' + page + '"')
+    result = verify.verify_answer(answer, [{"doc": "1970_Test_Paper_W1.pdf", "page": 3}],
+                                  check_page=lambda name, page_text: page,
+                                  list_style=True, asked_numbers=["11", "15"])
+    assert result["ok"], result
+
+
+def a_question_without_numbers_asks_for_none() -> None:
+    """q036 states 1964 and 1981 and its body lists them, so the rule is silent."""
+    page = "Floods of 1964, 1981 and 1984 are listed."
+    answer = ('- 1964 [1]\n- 1981 [1]\n\n[1] 1970_Test_Paper_W1.pdf, p. 2: "' + page + '"')
+    result = verify.verify_answer(answer, [{"doc": "1970_Test_Paper_W1.pdf", "page": 2}],
+                                  check_page=lambda name, page_text: page,
+                                  list_style=True, asked_numbers=["1964", "1981"])
+    assert result["ok"], result
+
+
 def number_not_on_cited_page_fails() -> None:
     """A genuine quotation does not excuse a number the page never states."""
     expect_fail("bad", 'The depth is 54 mm [1].\n\n[1] 1970_Test_Paper_W1.pdf, p. 2: "' + QUOTE + '"',
@@ -506,6 +538,13 @@ def main() -> int:
             ("a sentence before the list fails", a_sentence_before_the_list_fails),
             ("a refusal is never a shape failure", a_refusal_is_never_a_shape_failure),
             ("a non-list question is not shape checked", a_non_list_question_is_not_shape_checked),
+        ]),
+        ("the question's own numbers (Step 30)", [
+            ("a list that drops the question's number fails",
+             a_list_that_drops_the_question_s_number_fails),
+            ("a list that states the number passes", a_list_that_states_the_number_passes),
+            ("a list that repeats the question's years passes",
+             a_question_without_numbers_asks_for_none),
         ]),
         ("heading-shaped citation (Step 22)", [
             ("the prompt's heading line verifies", heading_line_verifies),

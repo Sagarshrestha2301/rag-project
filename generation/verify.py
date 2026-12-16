@@ -238,7 +238,7 @@ _LIST_ITEM = re.compile(r"^-\s+\S")
 
 
 def refused_with_line(answer: str) -> dict:
-    """Did the model write the exact refusal line instead of an answer?
+    r"""Did the model write the exact refusal line instead of an answer?
 
     Three accepted forms, all of which are the prompt's own words and nothing invented:
 
@@ -257,7 +257,7 @@ def refused_with_line(answer: str) -> dict:
     rejected (D-068) because it guessed at meaning.
 
     Usage:
-        >>> refused_with_line("The passages do not state it.  Not found in the indexed documents.")["accepted"]
+        >>> refused_with_line("Not found in the indexed documents.")["accepted"]
         True
         >>> refused_with_line('No Table 2 here. [3] Das 1970, p. 4: "x"')["accepted"]
         False
@@ -265,7 +265,7 @@ def refused_with_line(answer: str) -> dict:
         'list_then_line'
         >>> refused_with_line("- a [1]\n- b [1]\nNot found in the indexed documents.")["accepted"]
         False
-    """
+"""
     text = (answer or "").strip()
     lines = [line.strip() for line in text.splitlines() if line.strip()] if text else []
     target = NOT_FOUND_TEXT.rstrip(".").lower()
@@ -311,19 +311,27 @@ def _answer_body(answer: str) -> list[str]:
     return lines
 
 
-def list_shape_problems(answer: str) -> list[str]:
-    """What is wrong with the shape of an answer to a list question.
+def list_shape_problems(answer: str, asked_numbers: list[str] | None = None) -> list[str]:
+    r"""What is wrong with the shape of an answer to a list question.
 
     The contract is the prompt's own (`prompt.LIST_RULES`): one `- ` line per item, at
     least two of them, nothing before the list, and at most one closing sentence for a
     unit or a range. Only the shape is read; the facts are the citation and numeric
     rules' job.
 
+    Step 30: `asked_numbers` are the numbers the **question** states (q050: `11-15 m`).
+    When none of them appears in the answer body - the list and the one closing sentence
+    - the qualifier the reader asked about is missing, even if the quotation states it.
+    Measured: q050 answered five crops and no distance in 7 stored runs, and a prompt
+    clause asking for it was ignored twice, so it is a check rather than a request.
+
     Usage:
         >>> list_shape_problems('- 1964 [1]\n- 1981 [1]\n\n[1] x.pdf, p. 1: "Floods of 1964 ..."')
         []
         >>> list_shape_problems("The paper lists 1964 and 1981 [1].")
         ['the answer is a list question, so it must be written as "- " lines (at least two), not as prose']
+        >>> list_shape_problems('- ginger [1]\n- turmeric [1]', ['11', '15'])[0]
+        'the question asks about 11, 15, so the answer must state that value in the list or in the sentence after it, not only in the quotation'
     """
     body = _answer_body(answer)
     if not body:
@@ -344,11 +352,16 @@ def list_shape_problems(answer: str) -> list[str]:
     if len(after) > 1:
         problems.append("at most one sentence may follow the list (a unit or a range); "
                         f"{len(after)} do")
+    asked = [number for number in dict.fromkeys(asked_numbers or []) if number]
+    if asked and body and not set(asked) & set(stated_numbers("\n".join(body))):
+        problems.append(f"the question asks about {', '.join(asked)}, so the answer must state "
+                        "that value in the list or in the sentence after it, not only in the "
+                        "quotation")
     return problems
 
 
 def verify_answer(answer: str, passages: list[dict], *, check_page=None,
-                  list_style: bool = False) -> dict:
+                  list_style: bool = False, asked_numbers: list[str] | None = None) -> dict:
     """Decide whether every quotation in `answer` is on the page it names.
 
     `passages` is what the model was shown: each needs `doc` (or `file`) and `page`.
@@ -378,7 +391,7 @@ def verify_answer(answer: str, passages: list[dict], *, check_page=None,
 
     # Step 17: only a list question, and only when it is answering rather than refusing.
     if list_style:
-        result["problems"].extend(list_shape_problems(answer))
+        result["problems"].extend(list_shape_problems(answer, asked_numbers))
 
     citations = parse_citations(answer)
     result["citations"] = citations
