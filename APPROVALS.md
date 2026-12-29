@@ -44,6 +44,8 @@ Limits: check A relies on honest commit messages (an agent that writes `OWNER:` 
 ## Log (newest first)
 Format: `YYYY-MM-DD | start, completion or approval | step NN or "docs" | owner`
 
+2026-12-16 | completion | step 30 | owner
+2026-12-16 | start | step 30 | owner
 2026-12-12 | start | step 26 | owner
 2026-12-10 | start | step 25 | owner
 2026-12-09 | start | step 24 | owner
@@ -227,3 +229,10 @@ above. The draft `steps/26-restricted-table-pass-full-run.md` and its plan
 `reports/step26-restricted-table-pass-plan-2026-12-10.md` were committed separately in `ffd9c4f`
 before this line, so the step's text is in the tree unedited by the owner; the run it authorises
 is measurement only and leaves `CHAT_TABLE_RETRIEVAL` off in the tree.)
+
+(2026-12-16, step 30: typed by the coding agent on the owner's explicit chat instruction
+"approve step 30" and committed in an `OWNER:` commit. Both lines are added now because the
+build started on the owner's chat "go" alone and `APPROVALS.md` had no start line; the
+completion line records the approved step at 7 of 7 DoD boxes and the measured run
+`eval/runs/2026-12-13-step30-list-range/`. The `step-30-approved` tag is still the owner's
+to create, and PROPOSED D-111 still needs a verdict.)
